@@ -1,4 +1,4 @@
-# Wayfarer v2.3.1
+# Wayfarer v2.4
 
 Open-world interactive storytelling with an AI Narrator. Everything runs in your
 browser: stories are saved on each device, and messages go straight from your
@@ -67,29 +67,16 @@ the other device, tap **Import** and pick the file.
 A **Not exported** label, and a dot on the Stories button, mark stories with
 progress that hasn't been exported from this device yet.
 
-## Visit notifications
+## Staying out of search results
 
-Each time Wayfarer is opened from the website, it sends a push notification
-saying which kind of device opened it (for example "iPhone, installed app").
-
-1. Install the free **ntfy** app (App Store or Google Play), or open
-   https://ntfy.sh/app in a browser.
-2. Tap **+** (Subscribe to topic) and enter this topic:
-   `wayfarer-l3zx5v4lmylt70`
-3. On each of your own devices, open Wayfarer > **Settings** and tick
-   **This is my device**, so only other people's visits notify you.
-
-The topic name is in the public code. Anyone who reads the code could see the
-notifications or send fake ones, so it's random and hard to guess. To change it
-or turn notifications off, edit `NOTIFY_TOPIC` near the top of the script in
-`index.html` (use `''` to turn them off).
-
-Notifications don't say who opened the site. They only say what kind of device
-it was. The ntfy service sees the visitor's internet address, as any website
-they connect to would.
+The page asks search engines not to list it (a `robots` "noindex" tag), so it
+shouldn't turn up when people search the web. It's a request that the major
+search engines honor, not a lock: anyone who has the link can still open it.
+The repository's own page on github.com is separate and can still appear in
+GitHub's search.
 
 ## Running it without a website
 
 `index.html` still works opened straight from your computer, including with
-local models (Ollama, LM Studio). Installing, offline use and visit
-notifications only work from the website.
+local models (Ollama, LM Studio). Installing and offline use only work
+from the website.

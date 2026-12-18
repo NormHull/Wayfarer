@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Wayfarer</title>
+<meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#151c19">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -59,7 +60,7 @@ body.collapsed #side{display:none}
 </style>
 <header id="top">
   <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/><path d="M20 5.5 23.6 20 20 34.5 16.4 20Z" fill="currentColor"/><path d="M5.5 20 20 16.4 34.5 20 20 23.6Z" fill="currentColor" opacity=".45"/><circle cx="20" cy="20" r="2" fill="var(--panel)"/></svg>
-  <h1>Wayfarer<small>v2.3.1</small></h1>
+  <h1>Wayfarer<small>v2.4</small></h1>
   <span id="storyName"></span>
   <button id="usageBtn" title="Tokens and cost for this story"><span id="uTok"></span><span id="uCost"></span></button>
   <button id="storiesBtn">Stories</button>
@@ -236,7 +237,6 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
   <datalist id="modelList"></datalist>
   <label for="cKey">API key</label><input id="cKey" type="password" autocomplete="off" spellcheck="false">
   <label class="check"><input type="checkbox" id="cRemember"> Remember the key in this browser (otherwise it's forgotten when you close the tab)</label>
-  <label class="check" id="cMuteRow"><input type="checkbox" id="cMute"> This is my device: don't send a visit notification when it opens Wayfarer</label>
   <div class="two">
     <div><label for="cTemp">Creativity (temperature): <span id="cTempV"></span></label><input id="cTemp" type="range" min="0" max="1.5" step="0.05"></div>
     <div><label for="cMax">Max reply length (tokens)</label><input id="cMax" type="number" min="200" max="8000" step="100"></div>
@@ -281,14 +281,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
 
 <script>
 {
-const VERSION='2.3.1';
-/* ---- Visit notifications --------------------------------------------------
-   Each time Wayfarer opens on a website (not from a file on your computer), it
-   sends a push notification through ntfy.sh. Install the free ntfy app and
-   subscribe to the topic below. Set it to '' to turn notifications off.
-   Anyone who knows the topic name can read or send to it, so keep it random. */
-const NOTIFY_TOPIC='wayfarer-l3zx5v4lmylt70';
-const NOTIFY_SERVER='https://ntfy.sh';
+const VERSION='2.4';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
@@ -781,7 +774,7 @@ $('#cProv').innerHTML=Object.entries(PRESETS).map(([k,p])=>`<option value="${k}"
 function fillSettings(){
   const P=PRESETS[settings.provider]||PRESETS.custom;
   $('#cProv').value=settings.provider;$('#cBase').value=settings.base;$('#cModel').value=settings.model;$('#cKey').value=apiKey;
-  $('#cRemember').checked=!!settings.remember;$('#cMute').checked=!!LS.get('wayfarer.mute',0);$('#cMuteRow').hidden=!NOTIFY_TOPIC||!/^https?:$/.test(location.protocol);$('#cTemp').value=settings.temp;$('#cTempV').textContent=(+settings.temp).toFixed(2);
+  $('#cRemember').checked=!!settings.remember;$('#cTemp').value=settings.temp;$('#cTempV').textContent=(+settings.temp).toFixed(2);
   $('#cMax').value=settings.maxTokens;$('#cAuto').value=settings.autoSum;$('#cKeep').value=settings.keep;
   $('#modelList').innerHTML=P.models.map(m=>`<option value="${esc(m)}">`).join('');
   $('#cNote').textContent=P.note;fillPrice();$('#cKey').placeholder=P.key?'Paste your key':'Usually not needed for local servers';
@@ -804,7 +797,6 @@ function fillPrice(){
 }
 for(const [id,k] of [['#cPin','in'],['#cPout','out']])$(id).addEventListener('input',e=>{const m=settings.model.trim();if(!m)return;settings.prices=settings.prices||{};const o=settings.prices[m]||(settings.prices[m]={});o[k]=e.target.value===''?'':+e.target.value;if(o.in===''&&o.out==='')delete settings.prices[m];saveSettings();renderUsagePill()});
 $('#cRemember').onchange=e=>{settings.remember=e.target.checked;saveSettings()};
-$('#cMute').onchange=e=>{e.target.checked?LS.set('wayfarer.mute',1):LS.del('wayfarer.mute')};
 $('#cClose').onclick=()=>{$('#setDlg').close();renderLog()};
 $('#cTest').onclick=async()=>{
   const o=$('#tOut');o.style.color='var(--mute)';o.textContent='Asking the model to say hello…';$('#cTest').disabled=true;
@@ -951,21 +943,8 @@ renderAll();setBusy(false);
 const onWeb=/^https?:$/.test(location.protocol);
 if(onWeb&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{navigator.storage?.persist?.()}catch{}
-function deviceName(){
-  const u=navigator.userAgent,app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-  const os=/iPad|Macintosh.*Mobile|Macintosh.*Touch/.test(u)&&navigator.maxTouchPoints>1?'iPad':/iPhone/.test(u)?'iPhone':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac/.test(u)?'Mac':/CrOS/.test(u)?'Chromebook':/Linux/.test(u)?'Linux':'Unknown device';
-  const br=/Edg\//.test(u)?'Edge':/Firefox\//.test(u)?'Firefox':/OPR\//.test(u)?'Opera':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'browser';
-  return `${os}, ${app?'installed app':br}`;
-}
-if(onWeb&&NOTIFY_TOPIC&&!LS.get('wayfarer.mute',0)){
-  try{if(!sessionStorage.getItem('wayfarer.pinged')){sessionStorage.setItem('wayfarer.pinged','1');
-    // A plain-text POST with the title and tag in the address is a "simple" request,
-    // so browsers send it straight away with no cross-site permission check first.
-    const url=`${NOTIFY_SERVER}/${encodeURIComponent(NOTIFY_TOPIC)}?title=${encodeURIComponent('Wayfarer was opened')}&tags=compass`;
-    fetch(url,{method:'POST',body:`Opened on ${deviceName()}`})
-      .then(r=>{if(!r.ok)console.warn('Wayfarer: visit notification was refused',r.status)})
-      .catch(e=>console.warn('Wayfarer: visit notification could not be sent',e))}}catch{}
-}
+// visit notifications were removed in v2.4; clear the old per-device setting
+LS.del('wayfarer.mute');
 if(!apiKey&&PRESETS[settings.provider]?.key)setTimeout(openSettings,300);
 }
 </script>
