@@ -59,7 +59,7 @@ body.collapsed #side{display:none}
 </style>
 <header id="top">
   <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/><path d="M20 5.5 23.6 20 20 34.5 16.4 20Z" fill="currentColor"/><path d="M5.5 20 20 16.4 34.5 20 20 23.6Z" fill="currentColor" opacity=".45"/><circle cx="20" cy="20" r="2" fill="var(--panel)"/></svg>
-  <h1>Wayfarer<small>v2.3</small></h1>
+  <h1>Wayfarer<small>v2.3.1</small></h1>
   <span id="storyName"></span>
   <button id="usageBtn" title="Tokens and cost for this story"><span id="uTok"></span><span id="uCost"></span></button>
   <button id="storiesBtn">Stories</button>
@@ -281,7 +281,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
 
 <script>
 {
-const VERSION='2.3';
+const VERSION='2.3.1';
 /* ---- Visit notifications --------------------------------------------------
    Each time Wayfarer opens on a website (not from a file on your computer), it
    sends a push notification through ntfy.sh. Install the free ntfy app and
@@ -959,7 +959,12 @@ function deviceName(){
 }
 if(onWeb&&NOTIFY_TOPIC&&!LS.get('wayfarer.mute',0)){
   try{if(!sessionStorage.getItem('wayfarer.pinged')){sessionStorage.setItem('wayfarer.pinged','1');
-    fetch(`${NOTIFY_SERVER}/${encodeURIComponent(NOTIFY_TOPIC)}`,{method:'POST',body:`Opened on ${deviceName()}`,headers:{Title:'Wayfarer was opened',Tags:'compass'},keepalive:true}).catch(()=>{})}}catch{}
+    // A plain-text POST with the title and tag in the address is a "simple" request,
+    // so browsers send it straight away with no cross-site permission check first.
+    const url=`${NOTIFY_SERVER}/${encodeURIComponent(NOTIFY_TOPIC)}?title=${encodeURIComponent('Wayfarer was opened')}&tags=compass`;
+    fetch(url,{method:'POST',body:`Opened on ${deviceName()}`})
+      .then(r=>{if(!r.ok)console.warn('Wayfarer: visit notification was refused',r.status)})
+      .catch(e=>console.warn('Wayfarer: visit notification could not be sent',e))}}catch{}
 }
 if(!apiKey&&PRESETS[settings.provider]?.key)setTimeout(openSettings,300);
 }

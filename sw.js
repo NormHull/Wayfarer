@@ -1,6 +1,6 @@
 // Wayfarer service worker: lets the app open without a connection and install
 // to a home screen. Pages are fetched fresh when online, so updates show at once.
-const CACHE = 'wayfarer-v2.3';
+const CACHE = 'wayfarer-v2.3.1';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
