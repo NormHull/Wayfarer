@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wayfarer</title>
+<meta name="theme-color" content="#151c19">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wayfarer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Spectral:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9ece6,#0d1210);--panel:light-dark(#fbfcfa,#151c19);--panel2:light-dark(#dfe5dc,#1d2622);--line:light-dark(#c9d2c6,#2b3732);
+--ink:light-dark(#17201b,#e9e7dd);--mute:light-dark(#56635b,#97a39c);--gold:light-dark(#8c5f0b,#e6b04a);--goldbg:light-dark(#f4e6c6,#3a2e16);
+--red:light-dark(#ad2f28,#ea6d64);--green:light-dark(#2a7439,#72c582);--blue:light-dark(#295a93,#86b6ec);--plum:light-dark(#7a3d78,#d79ad4);
+--cs:1.25;--serif:'Spectral',Georgia,serif;--sans:'Inter',system-ui,sans-serif;--disp:'Cinzel',Georgia,serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:8px 12px;min-height:40px}
+button:hover:not(:disabled){border-color:var(--gold)}
+button:disabled{opacity:.45;cursor:default}
+button.pri{background:var(--gold);color:light-dark(#fff,#1a1305);border-color:var(--gold);font-weight:600}
+input,select,textarea{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:16px;width:100%}
+textarea{resize:vertical}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+h2,h3{font-family:var(--disp);font-weight:700;margin:0;letter-spacing:.02em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);height:60px}
+#top .mark{width:34px;height:34px;flex:none;color:var(--gold)}
+#top h1{font:700 21px/1 var(--disp);margin:0;white-space:nowrap}
+#top h1 small{font:500 11px var(--sans);color:var(--mute);margin-left:6px;letter-spacing:0}
+#storyName{color:var(--mute);font-family:var(--serif);font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+#top button{min-height:38px;padding:6px 12px}
+#panelBtn{display:inline-flex;align-items:center;gap:6px}
+#panelBtn svg{width:18px;height:18px;flex:none}
+body.collapsed #app{grid-template-columns:minmax(0,1fr) 0}
+body.collapsed #side{display:none}
+#usageBtn{display:flex;gap:8px;align-items:baseline;font-size:13px;color:var(--mute);background:transparent;white-space:nowrap}
+#uCost{font:700 14px var(--sans);color:var(--ink)}
+@media(max-width:600px){#uTok{display:none}}
+#app{display:grid;grid-template-columns:minmax(0,1fr) 390px;height:calc(100% - 60px)}
+@media(max-width:900px){#app,body.collapsed #app{grid-template-columns:minmax(0,1fr)}body.collapsed #side{display:flex}#side{position:fixed;inset:60px 0 0 auto;width:min(430px,100%);z-index:5;transform:translateX(102%);transition:transform .2s;box-shadow:-10px 0 30px #0006}#side.open{transform:none}#top h1{display:none}}
+</style>
+<header id="top">
+  <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/><path d="M20 5.5 23.6 20 20 34.5 16.4 20Z" fill="currentColor"/><path d="M5.5 20 20 16.4 34.5 20 20 23.6Z" fill="currentColor" opacity=".45"/><circle cx="20" cy="20" r="2" fill="var(--panel)"/></svg>
+  <h1>Wayfarer<small>v2.3</small></h1>
+  <span id="storyName"></span>
+  <button id="usageBtn" title="Tokens and cost for this story"><span id="uTok"></span><span id="uCost"></span></button>
+  <button id="storiesBtn">Stories</button>
+  <button id="setBtn">Settings</button>
+  <button id="panelBtn" aria-controls="side" aria-expanded="true" title="Show or hide the side panel (Ctrl+.)"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.5 3v14" stroke="currentColor" stroke-width="1.6"/><path id="pbFill" d="M12.5 4.6h3.4a1 1 0 0 1 1 1v8.8a1 1 0 0 1-1 1h-3.4z" fill="currentColor" opacity=".35"/></svg><span id="pbLabel">Hide panel</span></button>
+</header>
+
+<div id="app">
+
+<style>
+#story{display:flex;flex-direction:column;height:100%;overflow:hidden}
+#log{flex:1;overflow-y:auto;padding:28px clamp(16px,4vw,56px) 20px}
+#log .in{max-width:860px;margin:0 auto}
+.nar{font:calc(18px*var(--cs))/1.6 var(--serif);margin:0 0 26px}
+.nar p{margin:0 0 .8em}.nar ul{margin:0 0 .8em;padding-left:1.3em}.nar h4{font:700 calc(17px*var(--cs)) var(--disp);margin:.6em 0 .4em}
+.nar strong{color:var(--gold);font-weight:600}
+.nar.live::after{content:'';display:inline-block;width:10px;height:22px;background:var(--gold);vertical-align:-3px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.you{margin:0 0 22px;padding:10px 14px;border-left:3px solid var(--gold);background:var(--panel);border-radius:0 10px 10px 0;white-space:pre-wrap;font-size:calc(15px*var(--cs))}
+.ooc{margin:0 0 22px;padding:8px 14px;border:1px dashed var(--line);border-radius:10px;color:var(--mute);white-space:pre-wrap;font-size:calc(14px*var(--cs))}
+.you b,.ooc b{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:calc(12px*var(--cs));color:var(--gold);font-weight:600;margin-bottom:2px}
+.ooc b{color:var(--mute)}
+.editbtn{min-height:30px;padding:0 8px;font:500 calc(12.5px*var(--cs)) var(--sans);border:0;background:transparent;color:var(--mute);white-space:nowrap}
+.editbtn:hover:not(:disabled){color:var(--gold)}
+.edited{font:400 calc(11.5px*var(--cs)) var(--sans);color:var(--mute);margin-left:6px}
+.editing{white-space:normal}
+#editBox{font:calc(16px*var(--cs))/1.5 var(--serif);min-height:90px;margin-top:4px}
+.editing .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.editing .row button{min-height:38px;padding:4px 12px;font-size:calc(13px*var(--cs))}
+.div{text-align:center;color:var(--mute);font:italic calc(15px*var(--cs)) var(--serif);margin:6px 0 26px;display:flex;align-items:center;gap:12px}
+.div::before,.div::after{content:'';flex:1;border-top:1px solid var(--line)}
+.fx{display:inline-block;font:600 calc(12.5px*var(--cs)) var(--sans);padding:1px 9px;border-radius:99px;border:1px solid var(--line);background:var(--panel2);vertical-align:2px;margin:0 2px}
+.fx.neg{color:var(--red);border-color:currentColor}.fx.pos{color:var(--green);border-color:currentColor}
+.fx.npc{color:var(--blue);border-color:currentColor}.fx.place{color:var(--plum);border-color:currentColor}
+.err{border:1px solid var(--red);color:var(--red);border-radius:10px;padding:10px 14px;margin:0 0 20px;font-size:calc(14px*var(--cs))}
+.err button{margin-top:8px}
+#zero{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,4vw,34px);margin-top:4vh}
+#zero h2{font-size:clamp(28px,5vw,44px);line-height:1.05;margin-bottom:10px}
+#zero p{font:17px/1.6 var(--serif);color:var(--mute);margin:0 0 14px}
+#zero ol{padding-left:1.2em;margin:0 0 20px;font-size:15px}#zero li{margin-bottom:6px}
+#zero .row{display:flex;gap:10px;flex-wrap:wrap}
+#composer{border-top:1px solid var(--line);background:var(--panel);padding:10px clamp(12px,3vw,24px) 12px}
+#composer .in{max-width:960px;margin:0 auto}
+#composer .main{display:flex;gap:8px;align-items:flex-end}
+#say{min-height:56px;max-height:240px;resize:none;font-family:var(--serif);font-size:calc(17px*var(--cs))}
+#composer .bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:13px}
+#composer .bar button{min-height:34px;padding:4px 10px;font-size:13px}
+#oocBtn[aria-pressed=true]{background:var(--panel2);border-color:var(--mute);color:var(--ink)}
+.grow{flex:1}
+.hint{color:var(--mute);font-size:12.5px}
+</style>
+<main id="story">
+  <div id="log"><div class="in" id="logIn"></div></div>
+  <div id="composer"><div class="in">
+    <div class="main">
+      <textarea id="say" rows="2" placeholder="What do you do?  (↑ edits your last message)"></textarea>
+      <button id="sendBtn" class="pri">Send</button>
+      <button id="stopBtn" hidden>Stop</button>
+    </div>
+    <div class="bar">
+      <button id="oocBtn" aria-pressed="false" title="Talk to the Narrator out of character">OOC</button>
+      <span class="grow"></span>
+      <button id="contBtn" title="Ask the Narrator to keep going">Continue</button>
+      <button id="retryBtn" title="Rewrite the Narrator's last reply">Retry</button>
+      <button id="undoBtn" title="Take back your last turn">Undo</button>
+    </div>
+  </div></div>
+</main>
+
+<style>
+#side{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;height:100%;overflow:hidden}
+#tabs{display:flex;border-bottom:1px solid var(--line)}
+#tabs button{flex:1;white-space:nowrap;border:0;border-radius:0;background:transparent;border-bottom:3px solid transparent;min-height:46px;font-weight:500;color:var(--mute);padding:8px 3px;font-size:13.5px}
+#tabs button[aria-selected=true]{border-bottom-color:var(--gold);color:var(--ink)}
+.pane{flex:1;overflow-y:auto;padding:16px 18px 30px}
+.pane[hidden]{display:none}
+#yName{font:700 22px var(--disp);border:0;border-bottom:1px solid var(--line);border-radius:0;padding:4px 0;background:transparent}
+.purse{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px;align-items:end}
+#yMoney{font:700 20px var(--disp)}
+.inv{list-style:none;margin:6px 0 0;padding:0}
+.inv li{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid var(--line)}
+.inv li span{flex:1}
+.inv li button{min-height:30px;padding:0 8px;border:0;background:transparent;color:var(--mute)}
+.addrow{display:flex;gap:6px;margin-top:6px}.addrow button{flex:none}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+.note{font-size:13px;color:var(--mute);margin:8px 0}
+.ent{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;background:var(--panel)}
+.ent .nm{font:700 17px var(--disp);border:0;border-bottom:1px solid transparent;border-radius:0;padding:2px 0;background:transparent}
+.ent .nm:focus{border-bottom-color:var(--line)}
+.ent>textarea{font:15px/1.45 var(--serif);border-color:transparent;padding:4px 0;background:transparent;min-height:0}
+.ent>textarea:focus{border-color:var(--line);padding:4px 6px}
+.ent .foot{display:flex;align-items:flex-start;gap:8px;margin-top:4px}
+.ent details{flex:1;font-size:13px;color:var(--mute)}
+.ent summary{cursor:pointer;min-height:30px;display:flex;align-items:center}
+.ent details textarea{font:14px var(--sans);padding:6px}
+.ent .foot button{min-height:30px;padding:2px 10px;font-size:12.5px;border:0;background:transparent;color:var(--mute)}
+.ent.new{border-color:var(--gold)}
+#places .ent{border-left:3px solid var(--plum)}#chars .ent{border-left:3px solid var(--blue)}
+#jText{min-height:320px;font:15px/1.55 var(--serif)}
+</style>
+<aside id="side">
+  <div id="tabs" role="tablist">
+    <button role="tab" data-t="you" aria-selected="true">You</button>
+    <button role="tab" data-t="chars" aria-selected="false">Characters</button>
+    <button role="tab" data-t="places" aria-selected="false">Places</button>
+    <button role="tab" data-t="journal" aria-selected="false">Journal</button>
+    <button role="tab" data-t="setup" aria-selected="false">Setup</button>
+  </div>
+  <section class="pane" id="p-you"></section>
+  <section class="pane" id="p-chars" hidden></section>
+  <section class="pane" id="p-places" hidden></section>
+  <section class="pane" id="p-journal" hidden>
+    <p class="note">The Narrator always gets this journal, your character, and the Characters and Places lists. Older messages are condensed into it, so long stories stay within the model's memory and don't cost too much. You can edit it.</p>
+    <textarea id="jText" placeholder="Nothing recorded yet."></textarea>
+    <p class="note" id="jStat"></p>
+    <button id="jSum">Update journal now</button>
+  </section>
+  <section class="pane" id="p-setup" hidden>
+    <label for="sName">Story name</label><input id="sName">
+    <div class="two">
+      <div><label for="sGenre">Genre and setting</label><input id="sGenre" list="genreList" placeholder="Pick or type"></div>
+      <div><label for="sTone">Tone</label><input id="sTone" list="toneList" placeholder="Pick or type"></div>
+    </div>
+    <datalist id="genreList"></datalist><datalist id="toneList"></datalist>
+    <label for="sLen">Narrator reply length</label>
+    <select id="sLen"><option value="short">Short (50–70 words)</option><option value="medium">Medium (100–150 words)</option><option value="long">Long (150–250 words)</option></select>
+    <label for="sPremise">Premise and world</label>
+    <textarea id="sPremise" rows="6" placeholder="Leave blank and the Narrator invents one. Or: a rain-soaked port city on the edge of an empire, where you've just arrived with no money and a letter you can't read…"></textarea>
+    <label for="sPrefs">Preferences and limits</label>
+    <textarea id="sPrefs" rows="5" placeholder="E.g. slow-burn pacing, lots of dialogue, no gore, keep romance off-screen, more exploration than fighting…"></textarea>
+  </section>
+</aside>
+</div>
+
+<style>
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:22px;width:min(560px,94vw);max-height:90vh}
+dialog::backdrop{background:#0009}
+dialog h2{font-size:24px;margin-bottom:6px}
+dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.clist{list-style:none;padding:0;margin:12px 0}
+.clist li{display:flex;gap:6px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.clist li .nm{flex:1 1 230px;font-family:var(--serif);font-size:17px}
+.clist li .nm small{display:block;font:12.5px var(--sans);color:var(--mute)}
+.clist li.on .nm{color:var(--gold)}
+.unsync{display:inline-block;white-space:nowrap;font:600 11.5px var(--sans);color:var(--gold);border:1px solid currentColor;border-radius:99px;padding:0 7px;margin-left:6px;vertical-align:2px}
+#storiesBtn{position:relative}#storiesBtn.dot::after{content:'';position:absolute;top:-3px;right:-3px;border:2px solid var(--panel);width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.cfgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}
+.cfgrid div{background:var(--panel2);border-radius:10px;padding:10px 12px;font-size:13.5px}.cfgrid b{display:block;font-size:14px;margin-bottom:4px}
+.clist button{min-height:34px;padding:4px 10px;font-size:13px}
+#uBody .hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 6px}
+#uBody .fig{background:var(--panel2);border-radius:12px;padding:12px}
+#uBody .fig b{display:block;font:700 26px/1.1 var(--disp)}
+#uBody .fig span{font-size:12.5px;color:var(--mute)}
+#uBody h3{font-size:15px;margin:18px 0 6px}
+.ubar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:13.5px;margin:6px 0}
+.ubar .tr{height:12px;background:var(--panel2);border-radius:9px;overflow:hidden}
+.ubar .tr i{display:block;height:100%;background:var(--gold);border-radius:9px}
+.ubar em{font-style:normal;text-align:right;font-weight:600}
+.ubar small{grid-column:2/4;color:var(--mute);font-size:12px;margin-top:-4px}
+#uBody table{width:100%;border-collapse:collapse;font-size:13.5px}
+#uBody td,#uBody th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}#uBody th{color:var(--mute);font-weight:500;font-size:12.5px}
+#uBody td.n,#uBody th.n{text-align:right;white-space:nowrap}
+@media(max-width:520px){#uBody .hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+#tOut{font-size:13.5px;margin-top:10px;white-space:pre-wrap}
+.check{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;color:var(--ink)}
+.check input{width:auto}
+</style>
+<dialog id="setDlg">
+  <h2>Settings</h2>
+  <p class="note">Everything stays in this browser. Your messages go only to the provider below, straight from this page.</p>
+  <label for="cProv">Provider</label><select id="cProv"></select>
+  <label for="cBase">API address</label><input id="cBase" spellcheck="false">
+  <label for="cModel">Model</label><input id="cModel" list="modelList" spellcheck="false" placeholder="Model name exactly as the provider lists it">
+  <datalist id="modelList"></datalist>
+  <label for="cKey">API key</label><input id="cKey" type="password" autocomplete="off" spellcheck="false">
+  <label class="check"><input type="checkbox" id="cRemember"> Remember the key in this browser (otherwise it's forgotten when you close the tab)</label>
+  <label class="check" id="cMuteRow"><input type="checkbox" id="cMute"> This is my device: don't send a visit notification when it opens Wayfarer</label>
+  <div class="two">
+    <div><label for="cTemp">Creativity (temperature): <span id="cTempV"></span></label><input id="cTemp" type="range" min="0" max="1.5" step="0.05"></div>
+    <div><label for="cMax">Max reply length (tokens)</label><input id="cMax" type="number" min="200" max="8000" step="100"></div>
+  </div>
+  <div class="two">
+    <div><label for="cAuto">Condense story after this many messages (0 = off)</label><input id="cAuto" type="number" min="0" max="400"></div>
+    <div><label for="cKeep">Recent messages kept word for word</label><input id="cKeep" type="number" min="4" max="100"></div>
+  </div>
+  <label>Price for this model, US dollars per million tokens</label>
+  <div class="two"><div><input id="cPin" type="number" min="0" step="any" aria-label="Input price per million tokens"><span class="hint">Input (what's sent)</span></div><div><input id="cPout" type="number" min="0" step="any" aria-label="Output price per million tokens"><span class="hint">Output (what it writes)</span></div></div>
+  <p class="note" id="cPriceNote"></p>
+  <p class="note" id="cNote"></p>
+  <div id="tOut"></div>
+  <div class="act"><button id="cTest">Test connection</button><button id="cClose" class="pri">Done</button></div>
+</dialog>
+
+<dialog id="conflictDlg">
+  <h2>Changed on both devices</h2>
+  <p class="note" id="cfText"></p>
+  <div id="cfBody"></div>
+  <div class="act"><button data-cf="both">Keep both</button><button data-cf="file">Use the file's version</button><button data-cf="local" class="pri">Keep this device's</button></div>
+</dialog>
+
+<dialog id="usageDlg">
+  <h2>Tokens and cost</h2>
+  <div id="uBody"></div>
+  <div class="act"><button id="uReset">Reset this story's count</button><button id="uClose" class="pri">Close</button></div>
+</dialog>
+
+<dialog id="storiesDlg">
+  <h2>Stories</h2>
+  <p class="note">Stories are saved automatically, but only on this device. To carry on somewhere else, export here and import the file on the other device. Importing a story you already have updates it, and asks first if both devices changed it.</p>
+  <ul class="clist" id="stList"></ul>
+  <p class="note" id="impStat" aria-live="polite"></p>
+  <div class="act">
+    <input type="file" id="impFile" accept=".json,application/json" multiple hidden><button type="button" id="impBtn">Import</button>
+    <button id="expAll">Export all</button>
+    <button id="newStory">New story</button>
+    <button id="stClose" class="pri">Close</button>
+  </div>
+</dialog>
+
+<script>
+{
+const VERSION='2.3';
+/* ---- Visit notifications --------------------------------------------------
+   Each time Wayfarer opens on a website (not from a file on your computer), it
+   sends a push notification through ntfy.sh. Install the free ntfy app and
+   subscribe to the topic below. Set it to '' to turn notifications off.
+   Anyone who knows the topic name can read or send to it, so keep it random. */
+const NOTIFY_TOPIC='wayfarer-l3zx5v4lmylt70';
+const NOTIFY_SERVER='https://ntfy.sh';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
+
+/* ---------- providers & settings ---------- */
+const PRESETS={
+  anthropic:{label:'Anthropic (Claude)',base:'https://api.anthropic.com',model:'claude-sonnet-5-5',kind:'anthropic',key:true,models:['claude-sonnet-5-5','claude-opus-5-5','claude-haiku-5-5'],note:'Get a key at console.anthropic.com. Sonnet is a good balance of quality and cost; Haiku is cheaper and faster.'},
+  openai:{label:'OpenAI',base:'https://api.openai.com/v1',model:'',kind:'openai',key:true,models:[],note:'Get a key at platform.openai.com and type the model name from their models page.'},
+  openrouter:{label:'OpenRouter (many models)',base:'https://openrouter.ai/api/v1',model:'',kind:'openai',key:true,models:[],note:'One key for many providers. Use the model id from openrouter.ai/models.'},
+  ollama:{label:'Ollama (on this computer)',base:'http://localhost:11434/v1',model:'',kind:'openai',key:false,models:[],note:'Free and fully offline. Start Ollama with OLLAMA_ORIGINS=* so this page is allowed to talk to it, then type a model you have pulled.'},
+  lmstudio:{label:'LM Studio (on this computer)',base:'http://localhost:1234/v1',model:'',kind:'openai',key:false,models:[],note:'Start the LM Studio server with CORS enabled, then type the loaded model name.'},
+  custom:{label:'Other OpenAI-compatible API',base:'',model:'',kind:'openai',key:true,models:[],note:'Any service with an OpenAI-style /chat/completions endpoint.'}
+};
+const DEF_SET={provider:'anthropic',base:PRESETS.anthropic.base,model:PRESETS.anthropic.model,temp:0.9,maxTokens:1200,autoSum:40,keep:12,remember:false};
+// carry over settings and key from the earlier D&D version of this program
+let settings={...DEF_SET,...LS.get('dndtable.settings',{}),...LS.get('wayfarer.settings',{})};
+let apiKey=(()=>{try{return sessionStorage.getItem('wayfarer.key')||sessionStorage.getItem('dndtable.key')||''}catch{return ''}})()||LS.get('wayfarer.key','')||LS.get('dndtable.key','');
+const saveSettings=()=>{LS.set('wayfarer.settings',settings);try{sessionStorage.setItem('wayfarer.key',apiKey)}catch{}settings.remember?LS.set('wayfarer.key',apiKey):LS.del('wayfarer.key')};
+
+/* ---------- stories ---------- */
+const GENRES=['Fantasy','Science fiction','Modern day','Noir mystery','Post-apocalyptic','Historical','Horror','Cyberpunk','Western','Slice of life','Mythic folklore'];
+const TONES=['Grounded and realistic','Lighthearted','Dark and gritty','Tense and suspenseful','Whimsical','Epic','Cozy','Romantic','Melancholy'];
+const newChar=()=>({name:'',appearance:'',personality:'',background:'',goals:'',notes:'',inv:[],money:0,currency:'coins'});
+const newStory=(name='New story')=>({id:uid(),v:2,name,created:Date.now(),updated:Date.now(),genre:'Fantasy',tone:TONES[0],length:'medium',premise:'',prefs:'',char:newChar(),npcs:[],places:[],msgs:[],summary:'',sumUpTo:0,started:false,usage:[]});
+let db=LS.get('wayfarer.db',null);
+if(!db||!db.stories||!Object.keys(db.stories).length){const s=newStory('First story');db={stories:{[s.id]:s},current:s.id}}
+if(!db.stories[db.current])db.current=Object.keys(db.stories)[0];
+const norm=s=>{const b=newStory();for(const k in b)if(s[k]==null)s[k]=b[k];s.char={...newChar(),...s.char};if(!Array.isArray(s.usage))s.usage=[];if(!Array.isArray(s.char.inv))s.char.inv=[];return s};
+Object.values(db.stories).forEach(norm);
+const cur=()=>db.stories[db.current];
+let saveT;const save=(touch=true)=>{if(touch)cur().updated=Date.now();clearTimeout(saveT);saveT=setTimeout(()=>{LS.set('wayfarer.db',db);if(typeof syncDot==='function')syncDot()},250)};
+addEventListener('beforeunload',()=>LS.set('wayfarer.db',db));
+
+/* ---------- people & places ---------- */
+const ENT={
+  npcs:{pane:'#p-chars',wrap:'chars',tab:'chars',label:'Characters',one:'character',chip:'npc',
+    intro:'The Narrator adds the people who matter as they appear, and updates them when something changes. Edit anything here: the Narrator reads this list every turn.',
+    ph:'Who they are, where to find them, how they feel about you',empty:'No one yet. People appear here as the Narrator introduces them.',
+    scan:'every named character who matters to the story (skip unnamed walk-ons and the player character)',
+    form:'one sentence: who they are, where they can be found, and how they feel about the player character, as of the latest events'},
+  places:{pane:'#p-places',wrap:'places',tab:'places',label:'Places',one:'place',chip:'place',
+    intro:'Locations you discover are added here: towns, buildings, landmarks, regions. The Narrator reads this list every turn to keep the world consistent.',
+    ph:'What it is, where it is, and what stands out about it',empty:'Nowhere yet. Places appear here as you discover them.',
+    scan:'every named place that matters to the story: settlements, buildings, landmarks, regions',
+    form:'one sentence: what it is, where it lies relative to other places, and what stands out about it, as of the latest events'}
+};
+function findEnt(s,kind,name){
+  const n=name.toLowerCase().trim(),arr=s[kind];
+  return arr.find(x=>x.name.toLowerCase()===n)||arr.find(x=>{const a=x.name.toLowerCase();return a&&(a.startsWith(n+' ')||n.startsWith(a+' ')||a==='the '+n||n==='the '+a)});
+}
+function upsertEnt(s,kind,name,desc){
+  if(!name||!desc)return null;
+  const ex=findEnt(s,kind,name);
+  if(ex){if(ex.desc===desc&&ex.name.length>=name.length)return null;const prev={name:ex.name,desc:ex.desc,upd:ex.upd};
+    if(name.length>ex.name.length)ex.name=name;ex.desc=desc;ex.upd=Date.now();return {id:ex.id,prev}}
+  const e={id:uid(),name,desc,notes:'',met:Date.now(),upd:Date.now()};s[kind].push(e);return {id:e.id,prev:null};
+}
+
+/* ---------- Narrator tags ---------- */
+const TAG=/\[\[([^\]]+?)\]\]/g;
+function parseTag(b){
+  let m;
+  if(m=b.match(/^\s*(char|character|npc|person)\s+([^|]+?)\s*\|\s*(.+?)\s*$/i))return {t:'ent',kind:'npcs',name:m[2].trim(),desc:m[3].trim()};
+  if(m=b.match(/^\s*(place|location)\s+([^|]+?)\s*\|\s*(.+?)\s*$/i))return {t:'ent',kind:'places',name:m[2].trim(),desc:m[3].trim()};
+  if(m=b.match(/^\s*(money|gold|coins?|cash)\s*([+-−])\s*(\d+(?:\.\d+)?)\s*$/i))return {t:'money',d:(m[2]==='+'?1:-1)*+m[3]};
+  if(m=b.match(/^\s*item\s*([+-−])\s*(.+?)\s*$/i))return {t:'item',add:m[1]==='+',name:m[2]};
+  return null;
+}
+const findIdx=(arr,n)=>{n=n.toLowerCase();let i=arr.findIndex(x=>x.toLowerCase()===n);if(i<0)i=arr.findIndex(x=>x.toLowerCase().includes(n)||n.includes(x.toLowerCase()));return i};
+function applyFx(s,msg){
+  const ch=s.char;msg.fx=[];
+  for(const m of msg.text.matchAll(TAG)){
+    const t=parseTag(m[1]);if(!t)continue;
+    if(t.t==='ent'){const r=upsertEnt(s,t.kind,t.name,t.desc);if(r)msg.fx.push({k:'ent',kind:t.kind,...r})}
+    else if(t.t==='money'){const b=+ch.money||0,a=Math.max(0,Math.round((b+t.d)*100)/100);ch.money=a;msg.fx.push({k:'money',d:a-b})}
+    else if(t.add){ch.inv.push(t.name);msg.fx.push({k:'inv',add:true,name:t.name})}
+    else{const i=findIdx(ch.inv,t.name);if(i<0)continue;const [r]=ch.inv.splice(i,1);msg.fx.push({k:'inv',add:false,name:r})}
+  }
+}
+function revertFx(s,msg){
+  const ch=s.char;
+  for(const f of (msg.fx||[]).slice().reverse()){
+    if(f.k==='ent'){const arr=s[f.kind],i=arr.findIndex(e=>e.id===f.id);if(i<0)continue;if(f.prev)Object.assign(arr[i],f.prev);else arr.splice(i,1)}
+    else if(f.k==='money')ch.money=Math.max(0,Math.round(((+ch.money||0)-f.d)*100)/100);
+    else if(f.add){const i=ch.inv.lastIndexOf(f.name);if(i>=0)ch.inv.splice(i,1)}
+    else ch.inv.push(f.name);
+  }
+  msg.fx=[];
+}
+
+/* ---------- prompt ---------- */
+function systemPrompt(s){
+  const ch=s.char,len={short:'50 to 70 words',medium:'100 to 150 words',long:'150 to 250 words'}[s.length]||'100 to 150 words';
+  const list=kind=>s[kind].map(e=>`- ${e.name}: ${e.desc}${e.notes?.trim()?` (player's notes: ${e.notes.trim()})`:''}`).join('\n')||'None yet.';
+  const f=(lab,v)=>v&&String(v).trim()?`${lab}: ${String(v).trim()}\n`:'';
+  return `You are the Narrator of an open-world interactive story. One player plays a single character; you voice everything else: the world, its people, and what happens.
+
+## The story
+Title: ${s.name}
+Genre and setting: ${s.genre||'Any; choose something fitting the premise'}
+Tone: ${s.tone||'Grounded'}
+Premise and world: ${s.premise.trim()||'None given. Invent an original, evocative starting situation that suits the character, and a world worth exploring.'}
+${s.prefs.trim()?`Player's preferences and limits (always respect these):\n${s.prefs.trim()}\n`:''}
+## The player character (the app keeps this up to date)
+${f('Name',ch.name)||'Name: not given; ask or let the player name themselves.\n'}${f('Appearance',ch.appearance)}${f('Personality',ch.personality)}${f('Background',ch.background)}${f('Goals',ch.goals)}${f('Other notes',ch.notes)}Inventory: ${ch.inv.length?ch.inv.join('; '):'nothing listed'}
+Money: ${ch.money} ${ch.currency||'coins'}
+
+## Characters met so far (keep them consistent)
+${list('npcs')}
+
+## Places discovered so far (keep the geography consistent)
+${list('places')}
+
+## Story journal (what happened before the messages below)
+${s.summary.trim()||'The story is just beginning.'}
+
+## How to narrate
+- Write in second person, present tense ("you step into the rain"). Keep every reply to ${len}; this is a firm limit (tags don't count toward it).
+- This is freeform role-play: there are no dice, stats or game rules. Decide what happens from what is plausible for this character, their skills, background and belongings, and the situation. Actions can succeed, partly succeed or fail, and choices have lasting consequences.
+- The player controls their character completely. Never decide their actions, words, thoughts or feelings; describe only what they perceive and the world's response. Stop at a moment where they can act. Don't end every reply with "What do you do?" and don't list options unless asked.
+- The world is open. The player can go anywhere and pursue anything; don't railroad them toward a plot. Offer hooks, rumors and opportunities, and let the world move on its own: people have their own goals, time passes, and events happen off-screen.
+- Give characters distinct voices, motives and memories. They remember how the player treated them.
+- When the player gains, spends or loses money or items, put tags inline where it happens so the app updates their inventory:
+  [[money +25]]  [[money -5]]  [[item + Brass key]]  [[item - Lantern]]
+  Use the exact name from the inventory when removing an item. Only tag real changes.
+- When a named character who matters first appears, or something important about them changes (attitude, whereabouts, a secret revealed, death), add:
+  [[char Mara Voss | Sharp-tongued harbor-master of Greyhaven; owes you a favor but hides a smuggling debt]]
+- When the player first reaches or learns of a named place that matters, or it changes, add:
+  [[place The Drowned Lantern | Smoky dockside tavern in Greyhaven's lower harbor, where smugglers trade news]]
+  For both, write one sentence and spell the name exactly as before so the entry is updated, not duplicated. Skip unnamed walk-ons and passing mentions. Never invent other tag types.
+- Messages starting with "(OOC)" are the player speaking out of character: answer plainly and briefly as the Narrator, then return to the story if appropriate.
+- Use light Markdown only: short paragraphs, **bold** for important names, places and items, *italics* for emphasis or sounds.`;
+}
+function buildMessages(s){
+  const out=[];
+  for(const m of s.msgs.slice(s.sumUpTo)){
+    if(!m.text)continue;
+    const content=m.kind==='ooc'?'(OOC) '+m.text:m.text;
+    const last=out[out.length-1];
+    if(last&&last.role===m.role)last.content+='\n\n'+content;else out.push({role:m.role,content});
+  }
+  if(!out.length||out[0].role!=='user')out.unshift({role:'user',content:'(Continue the story from the journal.)'});
+  if(out[out.length-1].role!=='user')out.push({role:'user',content:'(Continue.)'});
+  return out;
+}
+
+/* ---------- usage & pricing ---------- */
+// USD per million tokens, Claude API list prices (December 2026). Edit in Settings if they change.
+const PRICES={
+  'claude-opus-5-5':{in:4,out:20},
+  'claude-sonnet-5-5':{in:2,out:10},
+  'claude-haiku-5-5':{in:0.10,out:0.50,over:{at:100000,in:0.50,out:2.50}}
+};
+const LOCAL=p=>p==='ollama'||p==='lmstudio';
+const baseModel=m=>String(m||'').trim().toLowerCase().replace(/^.*\//,'');
+function defaultPrice(m){const b=baseModel(m);const k=Object.keys(PRICES).find(k=>b===k||b.startsWith(k));return k?PRICES[k]:null}
+function priceFor(p,m){
+  if(LOCAL(p))return {in:0,out:0,local:true};
+  const o=(settings.prices||{})[String(m).trim()];
+  if(o&&o.in!==''&&o.out!==''&&o.in!=null&&o.out!=null&&isFinite(o.in)&&isFinite(o.out))return {in:+o.in,out:+o.out};
+  return defaultPrice(m);
+}
+function callCost(c){
+  if(c.rc!=null)return c.rc;
+  const pr=priceFor(c.p,c.m);if(!pr)return null;
+  const inTok=c.i+(c.cr||0)+(c.cw||0);let a=pr.in,b=pr.out;
+  if(pr.over&&inTok>pr.over.at){a=pr.over.in;b=pr.over.out}
+  return (inTok*a+c.o*b)/1e6;
+}
+function totals(calls){
+  const t={i:0,o:0,n:calls.length,cost:0,unknown:0,est:0};
+  for(const c of calls){t.i+=c.i+(c.cr||0)+(c.cw||0);t.o+=c.o;const x=callCost(c);if(x==null)t.unknown++;else t.cost+=x;if(c.e)t.est++}
+  return t;
+}
+const fmtTok=n=>n>=1e6?(n/1e6).toFixed(n>=1e7?1:2)+'M':n>=1e3?(n/1e3).toFixed(n>=1e5?0:1)+'k':String(n);
+const fmtUSD=x=>x==null?'—':x===0?'$0.00':x<0.0001?'<$0.0001':x<0.1?'$'+x.toFixed(4):x<10?'$'+x.toFixed(2):'$'+x.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+const fmtUSDfine=x=>x==null?'—':x===0?'$0':x<0.01?'$'+x.toFixed(4):'$'+x.toFixed(x<1?3:2);
+function recordUsage(story,kind,u,inChars,outText){
+  if(!story)return;
+  const gi=u.gotI,go=u.gotO;
+  const call={t:Date.now(),k:kind,p:settings.provider,m:settings.model.trim(),i:gi?u.i:Math.ceil(inChars/4),o:go?u.o:Math.ceil(outText.length/4)};
+  if(u.cr)call.cr=u.cr;if(u.cw)call.cw=u.cw;if(!gi||!go)call.e=1;if(u.cost!=null&&isFinite(u.cost))call.rc=+u.cost;
+  if(!call.i&&!call.o)return;
+  story.usage.push(call);save();renderUsagePill();if($('#usageDlg').open)renderUsage();
+}
+
+/* ---------- LLM call ---------- */
+async function callLLM({system,messages,onText,signal,maxTokens,lite,track}){
+  const P=PRESETS[settings.provider]||PRESETS.custom,base=(settings.base||P.base).trim().replace(/\/+$/,'');
+  if(!base)throw new Error('Add the API address in Settings.');
+  if(!settings.model.trim())throw new Error('Choose a model in Settings first.');
+  if(P.key&&!apiKey)throw new Error('Add your API key in Settings first.');
+  let url,headers={'content-type':'application/json'},body;
+  const mt=maxTokens||+settings.maxTokens||1200;
+  if(P.kind==='anthropic'){
+    url=base+'/v1/messages';
+    Object.assign(headers,{'x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'});
+    body={model:settings.model.trim(),max_tokens:mt,system,messages,stream:true};
+    if(!lite)body.temperature=+settings.temp;
+  }else{
+    url=base+'/chat/completions';
+    if(apiKey)headers.authorization='Bearer '+apiKey;
+    body={model:settings.model.trim(),messages:[{role:'system',content:system},...messages],stream:true};
+    if(!lite){body.temperature=+settings.temp;body[settings.provider==='openai'?'max_completion_tokens':'max_tokens']=mt;body.stream_options={include_usage:true};if(settings.provider==='openrouter')body.usage={include:true}}
+  }
+  let res;
+  try{res=await fetch(url,{method:'POST',headers,body:JSON.stringify(body),signal})}
+  catch(e){if(e.name==='AbortError')throw e;throw new Error(`Couldn't reach ${url}. Check the address and your connection${P.key?'':', and that the local server allows requests from other pages (CORS)'}.`)}
+  if(!res.ok){
+    let t='';try{t=await res.text()}catch{}
+    let m=t;try{const j=JSON.parse(t);m=j.error?.message||j.message||t}catch{}
+    if(res.status===400&&!lite&&/temperature|max_tokens|max_completion|stream_options|usage|unsupported|unrecognized|unknown/i.test(m))return callLLM({system,messages,onText,signal,maxTokens,lite:true,track});
+    const hint=res.status===401||res.status===403?' Check your API key.':res.status===404?' Check the model name and API address.':res.status===429?' You hit a rate or spending limit; wait a moment.':'';
+    throw new Error(`${res.status}: ${String(m).slice(0,400)}${hint}`);
+  }
+  const rd=res.body.getReader(),dec=new TextDecoder();let buf='',full='';
+  const u={i:0,o:0,cr:0,cw:0,cost:null,gotI:false,gotO:false};
+  const inChars=(system||'').length+messages.reduce((a,m)=>a+String(m.content).length,0);
+  try{
+  for(;;){
+    const {done,value}=await rd.read();if(done)break;
+    buf+=dec.decode(value,{stream:true});
+    let nl;while((nl=buf.indexOf('\n'))>=0){
+      const line=buf.slice(0,nl).trim();buf=buf.slice(nl+1);
+      if(!line.startsWith('data:'))continue;
+      const d=line.slice(5).trim();if(!d||d==='[DONE]')continue;
+      let j;try{j=JSON.parse(d)}catch{continue}
+      let piece='';
+      if(P.kind==='anthropic'){
+        if(j.type==='content_block_delta'&&j.delta?.type==='text_delta')piece=j.delta.text;
+        else if(j.type==='message_start'){const x=j.message?.usage||{};u.i=x.input_tokens||0;u.cr=x.cache_read_input_tokens||0;u.cw=x.cache_creation_input_tokens||0;u.gotI=true;if(x.output_tokens){u.o=x.output_tokens}}
+        else if(j.type==='message_delta'&&j.usage){if(j.usage.output_tokens!=null){u.o=j.usage.output_tokens;u.gotO=true}if(j.usage.input_tokens){u.i=j.usage.input_tokens;u.gotI=true}}
+        else if(j.type==='error')throw new Error(j.error?.message||'The stream failed.')}
+      else{if(j.error)throw new Error(j.error.message||'The stream failed.');piece=j.choices?.[0]?.delta?.content||'';
+        if(j.usage){u.i=j.usage.prompt_tokens||0;u.o=j.usage.completion_tokens||0;u.gotI=u.gotO=true;if(j.usage.cost!=null)u.cost=+j.usage.cost}}
+      if(piece){full+=piece;onText&&onText(full)}
+    }
+  }
+  }finally{if(track)recordUsage(track.story,track.kind,u,inChars,full)}
+  return full;
+}
+
+/* ---------- rendering the story ---------- */
+const inline=s=>s.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/(^|[^*\w])\*(?!\s)([^*]+?)\*(?!\*)/g,'$1<em>$2</em>');
+function md(s){
+  return s.split(/\n{2,}/).map(b=>{
+    b=b.trim();if(!b||/^-{3,}$/.test(b))return '';
+    const ls=b.split('\n');
+    if(ls.every(l=>/^\s*[-*•] /.test(l)))return '<ul>'+ls.map(l=>'<li>'+inline(l.replace(/^\s*[-*•] /,''))+'</li>').join('')+'</ul>';
+    if(/^#{1,4} /.test(b))return '<h4>'+inline(b.replace(/^#+ /,''))+'</h4>';
+    return '<p>'+inline(b).replace(/\n/g,'<br>')+'</p>';
+  }).join('');
+}
+function narHTML(msg){
+  const chips=[],cur_=cur().char.currency||'coins';
+  const raw=msg.text.replace(TAG,(all,body)=>{
+    const t=parseTag(body);let h;
+    if(!t)h=esc(all);
+    else if(t.t==='ent')h=`<span class="fx ${ENT[t.kind].chip}" title="${esc(t.desc)}">${t.kind==='npcs'?'Character':'Place'}: ${esc(t.name)}</span>`;
+    else if(t.t==='money')h=`<span class="fx ${t.d<0?'neg':'pos'}">${t.d<0?'−':'+'}${Math.abs(t.d)} ${esc(cur_)}</span>`;
+    else h=`<span class="fx">${t.add?'Gained ':'Lost '}${esc(t.name)}</span>`;
+    chips.push(h);return `\u0000${chips.length-1}\u0000`;
+  });
+  return md(esc(raw)).replace(/\u0000(\d+)\u0000/g,(_,n)=>chips[n]);
+}
+let errBox=null,editingId=null;
+function lastPlayerIdx(s){for(let i=s.msgs.length-1;i>=s.sumUpTo;i--){const k=s.msgs[i].kind;if(k==='player'||k==='ooc')return i}return -1}
+function msgHTML(m,last){
+  if(m.kind==='dm')return `<div class="nar" data-id="${esc(m.id)}">${narHTML(m)}</div>`;
+  if(m.kind==='start')return `<div class="div">The story begins</div>`;
+  const s=cur(),who=m.kind==='ooc'?'Out of character':esc(s.char.name||'You'),cls=m.kind==='ooc'?'ooc':'you';
+  if(last&&editingId===m.id){const after=s.msgs.length-1>s.msgs.indexOf(m);
+    return `<div class="${cls} editing"><b>Editing your last message</b><textarea id="editBox" aria-label="Edit your message">${esc(m.text)}</textarea>
+    <div class="row"><button class="pri" data-esave="1">${after?"Save and redo the Narrator's reply":'Save and send'}</button>${after?'<button data-esave="0" title="Fix the text without changing what the Narrator said">Save text only</button>':''}<button data-ecancel>Cancel</button><span class="hint">Ctrl+Enter saves and redoes, Esc cancels</span></div></div>`}
+  return `<div class="${cls}"><b><span>${who}${m.edited?'<span class="edited">edited</span>':''}</span>${last?`<button class="editbtn" data-edit="${esc(m.id)}"${busy?' disabled':''}>Edit</button>`:''}</b>${esc(m.text)}</div>`;
+}
+function zeroHTML(s){
+  return `<div id="zero"><h2>${esc(s.name)}</h2>
+  <p>An open world with no rules and no dice. You play one character; the Narrator plays everyone and everything else, and keeps track of your belongings, the people you meet and the places you find.</p>
+  <ol><li>Open <b>Settings</b>, choose a provider and model, and add your API key.</li>
+  <li>Describe yourself on the <b>You</b> tab: as much or as little as you like.</li>
+  <li>Pick a genre, tone and premise on the <b>Setup</b> tab, or leave the premise blank and let the Narrator surprise you.</li></ol>
+  <div class="row"><button class="pri" id="beginBtn">Begin the story</button><button id="zSet">Settings</button><button id="zYou">Your character</button><button id="zSetup">Setup</button></div></div>`;
+}
+const errHTML=()=>`<div class="err">${esc(errBox)}<br><button id="errRetry">Try again</button> <button id="errSet">Settings</button></div>`;
+function renderLog(){
+  const s=cur(),el=$('#logIn');
+  if(!s.started&&!s.msgs.length){el.innerHTML=zeroHTML(s)+(errBox?errHTML():'');return}
+  const lp=lastPlayerIdx(s);
+  el.innerHTML=s.msgs.map((m,i)=>(i===s.sumUpTo&&i>0?'<div class="div">Earlier events are condensed in the journal</div>':'')+msgHTML(m,i===lp)).join('')+(errBox?errHTML():'');
+  const eb=$('#editBox');if(eb)eb.style.height=Math.max(90,eb.scrollHeight+4)+'px';
+}
+const logBox=$('#log');
+const nearBottom=()=>logBox.scrollHeight-logBox.scrollTop-logBox.clientHeight<140;
+const toBottom=()=>{logBox.scrollTop=logBox.scrollHeight};
+
+/* ---------- play ---------- */
+let busy=false,ctrl=null;
+const BUSY_IDS=['#contBtn','#retryBtn','#undoBtn','#jSum','#scan-npcs','#scan-places'];
+function setBusy(b){busy=b;$('#sendBtn').hidden=b;$('#stopBtn').hidden=!b;BUSY_IDS.forEach(id=>{const e=$(id);if(e)e.disabled=b});$$('.editbtn').forEach(x=>{if(b)x.disabled=true});updateBar()}
+function updateBar(){const s=cur();if(busy)return;const last=s.msgs[s.msgs.length-1];$('#retryBtn').disabled=!last||last.kind!=='dm';$('#undoBtn').disabled=!s.msgs.length;$('#contBtn').disabled=!s.started}
+function refreshSide(){renderYou();renderEnt('npcs');renderEnt('places');renderJournal()}
+async function askNarrator(){
+  if(busy)return;const s=cur();errBox=null;
+  const messages=buildMessages(s),system=systemPrompt(s);
+  const msg={id:uid(),role:'assistant',kind:'dm',text:''};
+  s.msgs.push(msg);renderLog();setBusy(true);toBottom();
+  const el=$(`.nar[data-id="${msg.id}"]`);el.classList.add('live');
+  let raf=0;ctrl=new AbortController();
+  try{
+    await callLLM({system,messages,signal:ctrl.signal,track:{story:s,kind:'story'},onText:t=>{msg.text=t;if(!raf)raf=requestAnimationFrame(()=>{raf=0;const b=nearBottom();el.innerHTML=narHTML(msg);if(b)toBottom()})}});
+  }catch(e){if(e.name!=='AbortError')errBox=e.message}
+  cancelAnimationFrame(raf);
+  if(!msg.text.trim())s.msgs.splice(s.msgs.indexOf(msg),1);else applyFx(s,msg);
+  setBusy(false);save();renderLog();refreshSide();updateBar();toBottom();
+  if(!errBox&&+settings.autoSum>0&&s.msgs.length-s.sumUpTo>+settings.autoSum)summarize(true);
+}
+function send(){
+  if(busy)return;editingId=null;const s=cur(),t=$('#say').value.trim();
+  if(!t)return;
+  if(!s.started){s.started=true;s.msgs.push({id:uid(),role:'user',kind:'start',text:'Begin the story. Set an evocative opening scene for my character, then let me act.'})}
+  s.msgs.push({id:uid(),role:'user',kind:$('#oocBtn').getAttribute('aria-pressed')==='true'?'ooc':'player',text:t});
+  $('#say').value='';autosize();setOOC(false);
+  save();askNarrator();
+}
+function begin(){const s=cur();if(busy)return;s.started=true;s.msgs.push({id:uid(),role:'user',kind:'start',text:'Begin the story. Briefly establish who and where I am, set an evocative opening scene, then let me act.'});save();askNarrator()}
+function retry(){const s=cur(),last=s.msgs[s.msgs.length-1];if(busy||!last||last.kind!=='dm')return;revertFx(s,last);s.msgs.pop();save();refreshSide();askNarrator()}
+function undo(){
+  const s=cur();if(busy||!s.msgs.length)return;let restore='';
+  while(s.msgs.length&&s.msgs[s.msgs.length-1].role==='assistant'){revertFx(s,s.msgs[s.msgs.length-1]);s.msgs.pop()}
+  while(s.msgs.length&&s.msgs[s.msgs.length-1].role==='user'){const m=s.msgs.pop();if(m.kind==='player'||m.kind==='ooc'){restore=m.text;break}if(m.kind==='start')s.started=false}
+  if(s.sumUpTo>s.msgs.length)s.sumUpTo=s.msgs.length;
+  if(restore){$('#say').value=restore;autosize()}
+  editingId=null;errBox=null;save();renderLog();refreshSide();updateBar();
+}
+function startEdit(){const s=cur(),i=lastPlayerIdx(s);if(busy||i<0)return;editingId=s.msgs[i].id;renderLog();const eb=$('#editBox');eb.focus();eb.setSelectionRange(eb.value.length,eb.value.length);eb.scrollIntoView({block:'center'})}
+function saveEdit(resend){
+  const s=cur(),i=s.msgs.findIndex(m=>m.id===editingId),eb=$('#editBox');
+  if(busy||i<0||!eb)return;const t=eb.value.trim();if(!t){eb.focus();return}
+  const m=s.msgs[i];if(t!==m.text){m.text=t;m.edited=true}
+  if(resend){for(let j=s.msgs.length-1;j>i;j--)revertFx(s,s.msgs[j]);s.msgs.splice(i+1);if(s.sumUpTo>s.msgs.length)s.sumUpTo=s.msgs.length}
+  editingId=null;errBox=null;save();renderLog();refreshSide();updateBar();
+  if(resend)askNarrator();
+}
+async function summarize(auto){
+  const s=cur();if(busy)return;
+  const keep=Math.max(4,+settings.keep||12),end=s.msgs.length-keep;
+  if(end<=s.sumUpTo){if(!auto)$('#jStat').textContent='Not enough new story to condense yet.';return}
+  const chunk=s.msgs.slice(s.sumUpTo,end).filter(m=>m.text&&m.kind!=='start').map(m=>(m.role==='assistant'?'Narrator: ':m.kind==='ooc'?'Player (out of character): ':'Player: ')+m.text.replace(TAG,'')).join('\n\n');
+  setBusy(true);$('#jStat').textContent='Condensing the story into the journal…';ctrl=new AbortController();
+  try{
+    const text=await callLLM({system:'You are the meticulous chronicler of an interactive story. You write compact, factual journals that let the Narrator continue the story seamlessly.',
+      messages:[{role:'user',content:`Current journal:\n${s.summary.trim()||'(empty)'}\n\nNew events since then (transcript):\n${chunk}\n\nWrite the complete updated journal. Keep every fact needed to continue: where the player has been and is now, people met and their relationship to the player, promises, debts, secrets, rumors and open threads, and how the latest scene stands. Use short headed sections and bullet points. Drop flavor text. At most about 600 words.`}],
+      signal:ctrl.signal,maxTokens:1500,track:{story:s,kind:'journal'}});
+    if(text.trim()){s.summary=text.trim();s.sumUpTo=end;save()}
+  }catch(e){if(e.name!=='AbortError')$('#jStat').textContent='Could not update the journal: '+e.message}
+  setBusy(false);renderJournal();renderLog();updateBar();
+}
+
+/* ---------- You tab ---------- */
+function renderYou(){
+  const ch=cur().char;
+  const ta=(k,lab,ph,rows=3)=>`<label for="y-${k}">${lab}</label><textarea id="y-${k}" data-f="${k}" rows="${rows}" placeholder="${esc(ph)}">${esc(ch[k])}</textarea>`;
+  $('#p-you').innerHTML=`<label for="yName" style="margin-top:0">Name</label><input id="yName" data-f="name" value="${esc(ch.name)}" placeholder="Your character's name">
+  ${ta('appearance','Appearance','What people notice first: build, clothes, scars, voice…',2)}
+  ${ta('personality','Personality','Temperament, habits, what makes you laugh or snap…',2)}
+  ${ta('background','Background','Where you come from, what you can do, who you used to be…')}
+  ${ta('goals','Goals','What you want right now, and what you want in the long run…',2)}
+  <div class="purse"><div><label for="yMoney">Money</label><input id="yMoney" data-f="money" type="number" min="0" step="any" value="${esc(ch.money)}"></div>
+  <div><label for="yCur">Currency</label><input id="yCur" data-f="currency" value="${esc(ch.currency)}" placeholder="coins, credits, dollars…"></div></div>
+  <label>Inventory</label>
+  <ul class="inv">${ch.inv.map((x,i)=>`<li><span>${esc(x)}</span><button data-rmi="${i}" aria-label="Remove ${esc(x)}">Remove</button></li>`).join('')||'<li class="hint">Nothing yet</li>'}</ul>
+  <div class="addrow"><input id="invIn" placeholder="Add an item"><button id="invAdd">Add</button></div>
+  ${ta('notes','Other notes','Anything else the Narrator should know about you',3)}`;
+}
+$('#p-you').addEventListener('input',e=>{const k=e.target.dataset.f;if(!k)return;const ch=cur().char;ch[k]=e.target.type==='number'?(e.target.value===''?0:+e.target.value):e.target.value;save();if(k==='name')updateTitle();if(k==='currency')renderLog()});
+$('#p-you').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const ch=cur().char;
+  if(t.dataset.rmi!=null){ch.inv.splice(+t.dataset.rmi,1);save();renderYou()}
+  else if(t.id==='invAdd'){const v=$('#invIn').value.trim();if(!v)return;ch.inv.push(v);save();renderYou();$('#invIn').focus()}});
+$('#p-you').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='invIn'){e.preventDefault();$('#invAdd').click()}});
+
+/* ---------- Characters & Places tabs ---------- */
+let freshEnt=null;
+for(const [kind,E] of Object.entries(ENT)){
+  $(E.pane).innerHTML=`<p class="note" style="margin-top:0">${E.intro}</p>
+  <p class="note" id="count-${kind}" style="font-weight:600;color:var(--ink)"></p>
+  <input id="find-${kind}" placeholder="Search ${E.label.toLowerCase()}" aria-label="Search ${E.label.toLowerCase()}">
+  <div id="${E.wrap}"></div>
+  <div class="addrow" style="flex-wrap:wrap"><button id="add-${kind}">Add a ${E.one}</button><button id="scan-${kind}">Find ${E.label.toLowerCase()} in the story so far</button></div>
+  <p class="note" id="stat-${kind}"></p>`;
+  $('#find-'+kind).addEventListener('input',()=>renderEnt(kind));
+  $('#add-'+kind).onclick=()=>{const s=cur(),e={id:uid(),name:'',desc:'',notes:'',met:Date.now(),upd:Date.now()};s[kind].push(e);freshEnt=e.id;$('#find-'+kind).value='';save();renderEnt(kind);$(`.ent[data-id="${e.id}"] .nm`).focus()};
+  $('#scan-'+kind).onclick=()=>scanEnt(kind);
+  const wrap=$('#'+E.wrap);
+  wrap.addEventListener('input',ev=>{const card=ev.target.closest('.ent'),k=ev.target.dataset.k;if(!card||!k)return;const e=cur()[kind].find(x=>x.id===card.dataset.id);if(!e)return;e[k]=ev.target.value;if(ev.target.tagName==='TEXTAREA')fit(ev.target);save()});
+  wrap.addEventListener('click',ev=>{const b=ev.target.closest('button[data-del]');if(!b)return;
+    if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Remove for good?';b.style.color='var(--red)';return}
+    const s=cur(),id=b.closest('.ent').dataset.id;s[kind]=s[kind].filter(x=>x.id!==id);save();renderEnt(kind)});
+}
+const fit=t=>{t.style.height='auto';t.style.height=t.scrollHeight+4+'px'};
+function renderEnt(kind){
+  const E=ENT[kind],s=cur(),q=$('#find-'+kind).value.trim().toLowerCase();
+  const shown=s[kind].slice().sort((a,b)=>(b.upd||0)-(a.upd||0)).filter(e=>!q||(e.name+' '+e.desc+' '+(e.notes||'')).toLowerCase().includes(q));
+  $('#'+E.wrap).innerHTML=shown.map(e=>`<div class="ent${e.id===freshEnt?' new':''}" data-id="${esc(e.id)}">
+    <input class="nm" data-k="name" value="${esc(e.name)}" aria-label="Name" placeholder="Name">
+    <textarea data-k="desc" rows="2" aria-label="Description" placeholder="${esc(E.ph)}">${esc(e.desc)}</textarea>
+    <div class="foot"><details${e.notes?' open':''}><summary>Your notes</summary><textarea data-k="notes" rows="2" aria-label="Your notes">${esc(e.notes||'')}</textarea></details><button data-del>Remove</button></div></div>`).join('')
+    ||`<p class="hint" style="margin-top:14px">${q?'Nothing matches that search.':E.empty}</p>`;
+  $$(`#${E.wrap} .ent>textarea`).forEach(fit);
+  const n=s[kind].length;$('#count-'+kind).textContent=n?`${n} ${n===1?E.one:E.label.toLowerCase()}${q?`, ${shown.length} shown`:''}`:'';
+}
+async function scanEnt(kind){
+  const E=ENT[kind],s=cur();if(busy)return;const stat=$('#stat-'+kind);
+  let story=s.msgs.filter(m=>m.text&&(m.kind==='dm'||m.kind==='player')).map(m=>(m.kind==='dm'?'Narrator: ':'Player: ')+m.text.replace(TAG,'')).join('\n\n');
+  if(!story.trim()&&!s.summary.trim()){stat.textContent='There is no story yet to look through.';return}
+  if(story.length>60000)story='…'+story.slice(-60000);
+  setBusy(true);stat.textContent=`Looking through the story for ${E.label.toLowerCase()}…`;ctrl=new AbortController();
+  try{
+    const known=s[kind].map(e=>`${e.name} | ${e.desc}`).join('\n');
+    const text=await callLLM({system:'You are the chronicler of an interactive story. You list things precisely and invent nothing.',
+      messages:[{role:'user',content:`Story journal:\n${s.summary.trim()||'(empty)'}\n\nStory transcript:\n${story}\n\nAlready listed:\n${known||'(none)'}\n\nList ${E.scan}${kind==='npcs'&&s.char.name?` (the player character is ${s.char.name})`:''}. One per line, exactly in this form and nothing else:\nName | ${E.form}\nUse the same spelling as "Already listed" for anything already there.`}],
+      signal:ctrl.signal,maxTokens:1500,track:{story:s,kind:'scan'}});
+    let added=0,updated=0;
+    for(const line of text.split('\n')){const m=line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').match(/^(.+?)\s*\|\s*(.+)$/);if(!m)continue;
+      const name=m[1].replace(/\*\*/g,'').trim(),desc=m[2].trim(),had=!!findEnt(s,kind,name);if(upsertEnt(s,kind,name,desc))had?updated++:added++}
+    save();stat.textContent=added||updated?`Added ${added}, updated ${updated}.`:`No new ${E.label.toLowerCase()} found.`;
+  }catch(e){stat.textContent=e.name==='AbortError'?'':`Could not look for ${E.label.toLowerCase()}: ${e.message}`}
+  setBusy(false);renderEnt(kind);updateBar();
+}
+
+/* ---------- journal & setup ---------- */
+function renderJournal(){const s=cur();if(document.activeElement!==$('#jText'))$('#jText').value=s.summary;const n=s.msgs.length-s.sumUpTo;$('#jStat').textContent=`${n} message${n===1?'':'s'} since the journal was last updated${+settings.autoSum>0?`; it updates itself after ${settings.autoSum}.`:'.'}`}
+$('#jText').addEventListener('input',e=>{cur().summary=e.target.value;save()});
+$('#jSum').onclick=()=>summarize(false);
+$('#genreList').innerHTML=GENRES.map(g=>`<option value="${esc(g)}">`).join('');
+$('#toneList').innerHTML=TONES.map(g=>`<option value="${esc(g)}">`).join('');
+function renderSetup(){const s=cur();$('#sName').value=s.name;$('#sGenre').value=s.genre;$('#sTone').value=s.tone;$('#sLen').value=s.length;$('#sPremise').value=s.premise;$('#sPrefs').value=s.prefs}
+for(const [id,k] of [['#sName','name'],['#sGenre','genre'],['#sTone','tone'],['#sLen','length'],['#sPremise','premise'],['#sPrefs','prefs']])$(id).addEventListener('input',e=>{cur()[k]=e.target.value;save();if(k==='name'){updateTitle();if(!cur().msgs.length)renderLog()}});
+function updateTitle(){const s=cur();$('#storyName').textContent=`${s.name}${s.char.name?' · '+s.char.name:''}`}
+
+/* ---------- tabs ---------- */
+function showTab(t,open){$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===t)));$$('.pane').forEach(p=>p.hidden=p.id!=='p-'+t);if(open)setPanel(true)}
+const narrow=matchMedia('(max-width:900px)');
+let ui={collapsed:false,...LS.get('wayfarer.ui',{})};
+function panelOpen(){return narrow.matches?$('#side').classList.contains('open'):!document.body.classList.contains('collapsed')}
+function setPanel(open){
+  if(narrow.matches)$('#side').classList.toggle('open',open);
+  else{document.body.classList.toggle('collapsed',!open);ui.collapsed=!open;LS.set('wayfarer.ui',ui)}
+  syncPanelBtn();
+}
+function syncPanelBtn(){const o=panelOpen();$('#panelBtn').setAttribute('aria-expanded',String(o));$('#pbLabel').textContent=narrow.matches?(o?'Close notes':'Notes'):(o?'Hide panel':'Show panel');$('#pbFill').style.opacity=o?.35:0}
+document.body.classList.toggle('collapsed',!!ui.collapsed);
+narrow.addEventListener('change',syncPanelBtn);
+$('#panelBtn').onclick=()=>setPanel(!panelOpen());
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='.'){e.preventDefault();setPanel(!panelOpen())}});
+$('#tabs').addEventListener('click',e=>{const t=e.target.closest('button')?.dataset.t;if(t)showTab(t)});
+syncPanelBtn();
+
+/* ---------- log clicks & composer ---------- */
+$('#logIn').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='beginBtn')return begin();
+  if(b.id==='zSet'||b.id==='errSet')return openSettings();
+  if(b.id==='zYou')return showTab('you',true);
+  if(b.id==='zSetup')return showTab('setup',true);
+  if(b.id==='errRetry'){errBox=null;const s=cur();if(!s.msgs.length&&!s.started)return begin();renderLog();return askNarrator()}
+  if(b.dataset.edit)return startEdit();
+  if(b.dataset.esave!=null)return saveEdit(b.dataset.esave==='1');
+  if(b.hasAttribute('data-ecancel')){editingId=null;renderLog()}
+});
+$('#logIn').addEventListener('keydown',e=>{if(e.target.id!=='editBox')return;
+  if(e.key==='Escape'){e.preventDefault();editingId=null;renderLog();say.focus()}
+  else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();saveEdit(true)}});
+const say=$('#say');
+function autosize(){say.style.height='auto';say.style.height=Math.min(240,say.scrollHeight+2)+'px'}
+say.addEventListener('input',autosize);
+say.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}
+  else if(e.key==='ArrowUp'&&!say.value&&!busy&&lastPlayerIdx(cur())>=0){e.preventDefault();startEdit()}});
+$('#sendBtn').onclick=send;
+$('#stopBtn').onclick=()=>ctrl&&ctrl.abort();
+$('#contBtn').onclick=()=>askNarrator();
+$('#retryBtn').onclick=retry;
+$('#undoBtn').onclick=undo;
+function setOOC(on){$('#oocBtn').setAttribute('aria-pressed',String(on));say.placeholder=on?'Ask the Narrator something out of character…':'What do you do?  (↑ edits your last message)'}
+$('#oocBtn').onclick=()=>{setOOC($('#oocBtn').getAttribute('aria-pressed')!=='true');say.focus()};
+
+/* ---------- settings dialog ---------- */
+$('#cProv').innerHTML=Object.entries(PRESETS).map(([k,p])=>`<option value="${k}">${esc(p.label)}</option>`).join('');
+function fillSettings(){
+  const P=PRESETS[settings.provider]||PRESETS.custom;
+  $('#cProv').value=settings.provider;$('#cBase').value=settings.base;$('#cModel').value=settings.model;$('#cKey').value=apiKey;
+  $('#cRemember').checked=!!settings.remember;$('#cMute').checked=!!LS.get('wayfarer.mute',0);$('#cMuteRow').hidden=!NOTIFY_TOPIC||!/^https?:$/.test(location.protocol);$('#cTemp').value=settings.temp;$('#cTempV').textContent=(+settings.temp).toFixed(2);
+  $('#cMax').value=settings.maxTokens;$('#cAuto').value=settings.autoSum;$('#cKeep').value=settings.keep;
+  $('#modelList').innerHTML=P.models.map(m=>`<option value="${esc(m)}">`).join('');
+  $('#cNote').textContent=P.note;fillPrice();$('#cKey').placeholder=P.key?'Paste your key':'Usually not needed for local servers';
+}
+function openSettings(){fillSettings();$('#tOut').textContent='';$('#setDlg').showModal()}
+$('#setBtn').onclick=openSettings;
+$('#cProv').onchange=e=>{const p=PRESETS[e.target.value];settings.provider=e.target.value;settings.base=p.base;settings.model=p.model;saveSettings();fillSettings()};
+for(const [id,k,num] of [['#cBase','base'],['#cModel','model'],['#cTemp','temp',1],['#cMax','maxTokens',1],['#cAuto','autoSum',1],['#cKeep','keep',1]])
+  $(id).addEventListener('input',e=>{settings[k]=num?+e.target.value:e.target.value;if(k==='model')fillPrice();if(k==='temp')$('#cTempV').textContent=(+e.target.value).toFixed(2);saveSettings();if(k==='autoSum')renderJournal()});
+$('#cKey').addEventListener('input',e=>{apiKey=e.target.value.trim();saveSettings()});
+function fillPrice(){
+  const m=settings.model.trim(),o=(settings.prices||{})[m]||{},d=defaultPrice(m),loc=LOCAL(settings.provider);
+  $('#cPin').value=o.in??'';$('#cPout').value=o.out??'';
+  $('#cPin').placeholder=loc?'0':d?String(d.in):'unknown';$('#cPout').placeholder=loc?'0':d?String(d.out):'unknown';
+  $('#cPin').disabled=$('#cPout').disabled=loc;
+  $('#cPriceNote').textContent=loc?'Local models are free to run, so costs show as $0.':
+    settings.provider==='openrouter'?'OpenRouter reports the exact cost of each reply, so these are only used if it does not.':
+    d?`Filled in from Anthropic's list price ($${d.in} / $${d.out})${d.over?`; prompts over ${d.over.at.toLocaleString()} tokens cost $${d.over.in} / $${d.over.out}`:''}. Type here only to override it.`:
+    m?'Unknown price for this model. Enter it from your provider\'s pricing page to see costs; tokens are counted either way.':'';
+}
+for(const [id,k] of [['#cPin','in'],['#cPout','out']])$(id).addEventListener('input',e=>{const m=settings.model.trim();if(!m)return;settings.prices=settings.prices||{};const o=settings.prices[m]||(settings.prices[m]={});o[k]=e.target.value===''?'':+e.target.value;if(o.in===''&&o.out==='')delete settings.prices[m];saveSettings();renderUsagePill()});
+$('#cRemember').onchange=e=>{settings.remember=e.target.checked;saveSettings()};
+$('#cMute').onchange=e=>{e.target.checked?LS.set('wayfarer.mute',1):LS.del('wayfarer.mute')};
+$('#cClose').onclick=()=>{$('#setDlg').close();renderLog()};
+$('#cTest').onclick=async()=>{
+  const o=$('#tOut');o.style.color='var(--mute)';o.textContent='Asking the model to say hello…';$('#cTest').disabled=true;
+  try{const t=await callLLM({system:'You are the Narrator of an interactive story. Reply in one short sentence.',messages:[{role:'user',content:'Greet the traveler in one sentence.'}],maxTokens:120,onText:x=>{o.textContent=x}});o.style.color='var(--green)';o.textContent='Connected. '+t.trim()}
+  catch(e){o.style.color='var(--red)';o.textContent=e.message}
+  $('#cTest').disabled=false;
+};
+
+/* ---------- stories dialog, export & import ---------- */
+const unsynced=st=>st.updated>(st.syncAt||0);
+const pristine=st=>!st.started&&!st.msgs.length&&st.updated===st.created;
+const replies=st=>st.msgs.filter(m=>m.kind==='dm').length;
+const when=t=>new Date(t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+function renderStoryList(){
+  const list=Object.values(db.stories).sort((a,b)=>b.updated-a.updated);
+  $('#stList').innerHTML=list.map(s=>`<li class="${s.id===db.current?'on':''}"><span class="nm">${esc(s.name)}${unsynced(s)&&replies(s)?'<span class="unsync" title="Changed on this device since it was last exported or imported">Not exported</span>':''}<small>${esc(s.char.name||'Unnamed character')} · ${esc(s.genre||'Any genre')} · ${replies(s)} repl${replies(s)===1?'y':'ies'} · ${when(s.updated)}</small></span>
+    ${s.id===db.current?'<span class="hint">Playing</span>':`<button data-open="${esc(s.id)}">Open</button>`}<button data-exp="${esc(s.id)}">Export</button><button data-dup="${esc(s.id)}">Copy</button><button data-del="${esc(s.id)}">Delete</button></li>`).join('');
+  syncDot();
+}
+function syncDot(){$('#storiesBtn').classList.toggle('dot',Object.values(db.stories).some(s=>unsynced(s)&&replies(s)))}
+function switchTo(id){if(busy)ctrl?.abort();editingId=null;db.current=id;errBox=null;save(false);renderAll()}
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const safeName=n=>n.replace(/[^\p{L}\p{N} _.-]+/gu,'').replace(/\s+/g,' ').trim()||'story';
+async function deliver(name,data){
+  const blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
+  // on phones and tablets, offer the share sheet (Save to Files, AirDrop, email…)
+  try{const f=new File([blob],name,{type:'application/json'});
+    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f],title:name});return true}}
+  catch(e){if(e.name==='AbortError')return false}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return true;
+}
+async function exportStories(list,name){
+  const strip=st=>{const c=JSON.parse(JSON.stringify(st));delete c.syncAt;return c};
+  const ok=await deliver(name,{app:'wayfarer',version:VERSION,exported:Date.now(),stories:list.map(strip)});
+  if(ok){for(const st of list)st.syncAt=st.updated;LS.set('wayfarer.db',db);renderStoryList();$('#impStat').textContent=`Exported ${list.length===1?'“'+list[0].name+'”':list.length+' stories'}.`}
+}
+function askConflict(local,inc){
+  const d=$('#conflictDlg');
+  $('#cfText').textContent=`“${local.name}” has been played on this device and somewhere else since they last matched. Which version do you want?`;
+  $('#cfBody').innerHTML=`<div class="cfgrid"><div><b>This device</b>Last played ${esc(when(local.updated))}<br>${replies(local)} repl${replies(local)===1?'y':'ies'}</div><div><b>The file</b>Last played ${esc(when(inc.updated))}<br>${replies(inc)} repl${replies(inc)===1?'y':'ies'}</div></div>`;
+  return new Promise(res=>{
+    const h=e=>{const c=e.target.closest('[data-cf]')?.dataset.cf;if(!c)return;d.removeEventListener('click',h);d.close();res(c)};
+    d.addEventListener('click',h);d.onclose=()=>{d.removeEventListener('click',h);res(d.returnValue==='x'?'local':'local')};d.showModal();
+  });
+}
+async function importStories(incoming){
+  const r={added:0,updated:0,same:0,older:0,kept:0,both:0};
+  for(const raw of incoming){
+    const inc=norm(JSON.parse(JSON.stringify(raw)));delete inc.syncAt;
+    const local=db.stories[inc.id];
+    if(!local){inc.syncAt=inc.updated;db.stories[inc.id]=inc;r.added++;continue}
+    if(inc.updated===local.updated){local.syncAt=local.updated;r.same++;continue}
+    const localChanged=unsynced(local);
+    if(!localChanged){if(inc.updated>local.updated){inc.syncAt=inc.updated;db.stories[inc.id]=inc;r.updated++}else r.older++;continue}
+    if(inc.updated<=(local.syncAt||0)){r.older++;continue}
+    const choice=await askConflict(local,inc);
+    if(choice==='file'){inc.syncAt=inc.updated;db.stories[inc.id]=inc;r.updated++}
+    else if(choice==='both'){const c={...inc,id:uid(),name:inc.name+' (other device)',syncAt:0};db.stories[c.id]=c;r.both++}
+    else r.kept++;
+  }
+  // drop this device's untouched starter story once real ones have arrived
+  if(r.added||r.updated||r.both)for(const st of Object.values(db.stories))if(pristine(st)&&!incoming.some(x=>x.id===st.id)){delete db.stories[st.id];if(db.current===st.id)db.current=null}
+  if(!db.current||!db.stories[db.current])db.current=Object.values(db.stories).sort((a,b)=>b.updated-a.updated)[0].id;
+  LS.set('wayfarer.db',db);
+  const parts=[r.added&&`${r.added} added`,r.updated&&`${r.updated} updated`,r.both&&`${r.both} kept side by side`,r.same&&`${r.same} already up to date`,r.older&&`${r.older} skipped because this device has a newer version`,r.kept&&`${r.kept} kept as they were here`].filter(Boolean);
+  $('#impStat').textContent=parts.length?parts.join(', ')+'.':'Nothing to import.';
+  return r;
+}
+$('#storiesBtn').onclick=()=>{$('#impStat').textContent='';renderStoryList();$('#storiesDlg').showModal()};
+$('#stClose').onclick=()=>$('#storiesDlg').close();
+$('#newStory').onclick=()=>{const s=newStory();db.stories[s.id]=s;switchTo(s.id);$('#storiesDlg').close();showTab('setup',true);$('#sName').select()};
+$('#expAll').onclick=()=>{const list=Object.values(db.stories).filter(st=>!pristine(st));if(!list.length){$('#impStat').textContent='There are no stories with anything in them to export yet.';return}exportStories(list,`Wayfarer ${today()}.json`)};
+$('#stList').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.open){switchTo(d.open);$('#storiesDlg').close()}
+  else if(d.exp){const st=db.stories[d.exp];exportStories([st],`${safeName(st.name)} ${today()}.json`)}
+  else if(d.dup){const st=JSON.parse(JSON.stringify(db.stories[d.dup]));st.id=uid();st.name+=' (copy)';st.updated=Date.now();st.syncAt=0;db.stories[st.id]=st;LS.set('wayfarer.db',db);renderStoryList()}
+  else if(d.del){
+    if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Delete for good?';b.style.color='var(--red)';return}
+    delete db.stories[d.del];
+    if(!Object.keys(db.stories).length){const st=newStory();db.stories[st.id]=st}
+    if(!db.stories[db.current])db.current=Object.values(db.stories).sort((a,b)=>b.updated-a.updated)[0].id;
+    LS.set('wayfarer.db',db);renderAll();renderStoryList();
+  }
+});
+$('#impBtn').onclick=()=>$('#impFile').click();
+$('#impFile').onchange=async e=>{
+  const files=[...e.target.files];e.target.value='';if(!files.length)return;
+  const all=[];
+  for(const f of files){
+    try{const j=JSON.parse(await f.text());
+      const list=Array.isArray(j.stories)?j.stories:j.story?[j.story]:[];
+      const good=list.filter(x=>x&&x.id&&Array.isArray(x.msgs)&&x.char);
+      if(!good.length)throw 0;all.push(...good)}
+    catch{$('#impStat').textContent=`“${f.name}” isn't a Wayfarer story file.`;return}
+  }
+  if(busy)ctrl?.abort();
+  await importStories(all);
+  renderAll();renderStoryList();
+};
+
+/* ---------- usage display ---------- */
+const KIND={story:'Story replies',journal:'Journal updates',scan:'Character and place scans'};
+function renderUsagePill(){
+  const s=cur(),t=totals(s.usage);
+  $('#uTok').textContent=fmtTok(t.i+t.o)+' tokens';
+  $('#uCost').textContent=t.n?(t.unknown===t.n?'cost unknown':fmtUSD(t.cost)+(t.unknown?'+':'')):'$0.00';
+}
+function renderUsage(){
+  const s=cur(),all=s.usage,t=totals(all);
+  const story=all.filter(c=>c.k==='story'),st=totals(story),last=story[story.length-1];
+  const allStories=totals(Object.values(db.stories).flatMap(x=>x.usage||[]));
+  const groups=Object.keys(KIND).map(k=>[k,totals(all.filter(c=>c.k===k))]).filter(([,g])=>g.n);
+  const maxTok=Math.max(1,...groups.map(([,g])=>g.i+g.o));
+  const models={};for(const c of all){const key=c.p+'|'+c.m;(models[key]=models[key]||[]).push(c)}
+  const since=all.length?new Date(all[0].t).toLocaleDateString():null;
+  $('#uBody').innerHTML=!all.length?`<p class="note">Nothing counted yet for this story. Every reply from now on is counted here: tokens sent, tokens written, and what they cost.</p>`:`
+  <div class="hero">
+    <div class="fig"><b>${fmtUSD(t.cost)}${t.unknown?'+':''}</b><span>Cost of this story</span></div>
+    <div class="fig"><b>${fmtTok(t.i+t.o)}</b><span>Tokens: ${fmtTok(t.i)} sent, ${fmtTok(t.o)} written</span></div>
+    <div class="fig"><b>${st.n?fmtUSDfine(st.cost/st.n):'—'}</b><span>Average per story reply (${fmtTok(st.n?Math.round((st.i+st.o)/st.n):0)} tokens)</span></div>
+  </div>
+  ${last?`<p class="note">Last reply: ${last.i.toLocaleString()} tokens sent, ${last.o.toLocaleString()} written, ${fmtUSDfine(callCost(last))}. Most of each turn's cost is re-sending the setup, lists, journal and recent messages.</p>`:''}
+  <h3>Where it went</h3>
+  ${groups.map(([k,g])=>`<div class="ubar"><span>${KIND[k]}</span><span class="tr"><i style="width:${((g.i+g.o)/maxTok*100).toFixed(1)}%"></i></span><em>${fmtUSD(g.cost)}</em><small>${g.n} call${g.n===1?'':'s'}, ${fmtTok(g.i+g.o)} tokens</small></div>`).join('')}
+  <h3>By model</h3>
+  <table><thead><tr><th>Model</th><th class="n">Tokens</th><th class="n">Cost</th></tr></thead><tbody>
+  ${Object.entries(models).map(([key,cs])=>{const g=totals(cs),[p,m]=key.split('|');return `<tr><td>${esc(m||'unknown')}<br><span class="hint">${esc((PRESETS[p]||{}).label||p)}</span></td><td class="n">${fmtTok(g.i+g.o)}</td><td class="n">${g.unknown?(g.unknown===g.n?'price unknown':fmtUSD(g.cost)+'+'):fmtUSD(g.cost)}</td></tr>`}).join('')}
+  </tbody></table>
+  <p class="note">Counted since ${since}. All stories together: ${fmtTok(allStories.i+allStories.o)} tokens, ${fmtUSD(allStories.cost)}${allStories.unknown?'+':''}.</p>
+  ${t.unknown?`<p class="note">A "+" means some replies used a model with no known price. Add its price in Settings and the totals update.</p>`:''}
+  ${t.est?`<p class="note">${t.est} call${t.est===1?' was':'s were'} estimated (about 4 characters per token) because the provider didn't report usage.</p>`:''}
+  <p class="note">Costs are worked out from list prices and are a close estimate; your provider's billing page is the final word. Failed calls aren't counted. Retries are, because they cost tokens too.</p>`;
+  $('#uReset').hidden=!all.length;$('#uReset').textContent="Reset this story's count";delete $('#uReset').dataset.sure;
+}
+$('#usageBtn').onclick=()=>{renderUsage();$('#usageDlg').showModal()};
+$('#uClose').onclick=()=>$('#usageDlg').close();
+$('#uReset').onclick=e=>{const b=e.currentTarget;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Reset to zero for good?';b.style.color='var(--red)';return}
+  b.style.color='';cur().usage=[];save();renderUsagePill();renderUsage()};
+
+/* ---------- boot ---------- */
+function renderAll(){for(const k in ENT)$('#find-'+k).value='';renderLog();renderUsagePill();refreshSide();renderSetup();updateTitle();updateBar();requestAnimationFrame(toBottom)}
+renderAll();setBusy(false);
+const onWeb=/^https?:$/.test(location.protocol);
+if(onWeb&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{navigator.storage?.persist?.()}catch{}
+function deviceName(){
+  const u=navigator.userAgent,app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  const os=/iPad|Macintosh.*Mobile|Macintosh.*Touch/.test(u)&&navigator.maxTouchPoints>1?'iPad':/iPhone/.test(u)?'iPhone':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac/.test(u)?'Mac':/CrOS/.test(u)?'Chromebook':/Linux/.test(u)?'Linux':'Unknown device';
+  const br=/Edg\//.test(u)?'Edge':/Firefox\//.test(u)?'Firefox':/OPR\//.test(u)?'Opera':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'browser';
+  return `${os}, ${app?'installed app':br}`;
+}
+if(onWeb&&NOTIFY_TOPIC&&!LS.get('wayfarer.mute',0)){
+  try{if(!sessionStorage.getItem('wayfarer.pinged')){sessionStorage.setItem('wayfarer.pinged','1');
+    fetch(`${NOTIFY_SERVER}/${encodeURIComponent(NOTIFY_TOPIC)}`,{method:'POST',body:`Opened on ${deviceName()}`,headers:{Title:'Wayfarer was opened',Tags:'compass'},keepalive:true}).catch(()=>{})}}catch{}
+}
+if(!apiKey&&PRESETS[settings.provider]?.key)setTimeout(openSettings,300);
+}
+</script>
+</body>
+</html>
