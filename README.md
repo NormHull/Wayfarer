@@ -1,4 +1,4 @@
-# Wayfarer v2.4.1
+# Wayfarer v2.4.3
 
 Open-world interactive storytelling with an AI Narrator. Everything runs in your
 browser: stories are saved on each device, and messages go straight from your
