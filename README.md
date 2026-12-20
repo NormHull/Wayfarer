@@ -1,10 +1,16 @@
-# Wayfarer v2.7.1
+# Wayfarer v2.7.2
 
 Open-world interactive storytelling with an AI Narrator. Everything runs in your
 browser: stories are saved on each device, and messages go straight from your
 browser to the AI provider you choose. There is no server and no database.
 
-## What's new in v2.7.1
+## What's new in v2.7.2
+
+- **Reload Wayfarer button** in Settings: saves everything, checks for a newer
+  version and restarts. Useful in the home-screen app, which has no reload
+  button.
+
+## New in v2.7.1
 
 - **Stronger "never act for my character" rule:** the Narrator's instructions
   now open with it, give examples of what's not allowed, ask the Narrator to
@@ -72,7 +78,7 @@ address gets an empty app and has to bring their own API key.
 Open the repository, click **Add file** > **Upload files**, drag in the new
 files and commit. They replace the old ones, and your saved stories are not
 affected. Installed copies pick up the new version the next time they open
-while online.
+while online, or straight away with **Settings > Reload Wayfarer**.
 
 ## Install it on your devices
 
