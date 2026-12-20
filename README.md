@@ -1,8 +1,43 @@
-# Wayfarer v2.4.3
+# Wayfarer v2.7.1
 
 Open-world interactive storytelling with an AI Narrator. Everything runs in your
 browser: stories are saved on each device, and messages go straight from your
 browser to the AI provider you choose. There is no server and no database.
+
+## What's new in v2.7.1
+
+- **Stronger "never act for my character" rule:** the Narrator's instructions
+  now open with it, give examples of what's not allowed, ask the Narrator to
+  check every reply, and repeat it at the end. Continue and the opening turn
+  remind it too.
+
+## New in v2.7
+
+- **Sorting:** the Characters, Places and Threads tabs can be sorted by
+  recently updated, A to Z, or the order they were added. Each tab remembers
+  its choice on each device.
+
+## New in v2.6
+
+- **Choose what the Narrator tracks:** in each story's Setup tab, switch
+  Characters (with their feelings), Places or Threads off. The Narrator then
+  doesn't see that list and won't change it. Nothing is deleted, and you can
+  still edit the list yourself.
+
+## New in v2.5
+
+- **Threads tab:** quests, promises, debts and mysteries, added and resolved by
+  the Narrator, who brings open ones back into the story.
+- **Relationship notes:** each character shows how they feel about you, kept up
+  to date by the Narrator.
+- **Reply menu (•••):** edit a Narrator reply, branch a new story from that
+  moment (the original is untouched), or copy its text.
+- **Export as a book:** in Stories, tap **Book** to save a clean, readable copy
+  or open it to print or save as a PDF.
+- **Search:** the magnifying-glass button searches the whole story.
+- **Suggested:** three ideas for what you could do next. Tap one to put it in
+  the message box.
+- **Story text size:** a slider in Settings, saved separately on each device.
 
 ## Files
 

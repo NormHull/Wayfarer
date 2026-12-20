@@ -49,6 +49,7 @@ h2,h3{font-family:var(--disp);font-weight:700;margin:0;letter-spacing:.02em}
 #top h1 small{font:500 11px var(--sans);color:var(--mute);margin-left:6px;letter-spacing:0}
 #storyName{color:var(--mute);font-family:var(--serif);font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 #top button{min-height:38px;padding:6px 12px;flex:none;white-space:nowrap}
+#findBtn[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
 #top .ico{display:none;width:20px;height:20px}
 #panelBtn{display:inline-flex;align-items:center;gap:6px}
 #panelBtn svg{width:18px;height:18px;flex:none}
@@ -73,9 +74,10 @@ body.collapsed #side{display:none}
 </style>
 <header id="top">
   <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/><path d="M20 5.5 23.6 20 20 34.5 16.4 20Z" fill="currentColor"/><path d="M5.5 20 20 16.4 34.5 20 20 23.6Z" fill="currentColor" opacity=".45"/><circle cx="20" cy="20" r="2" fill="var(--panel)"/></svg>
-  <h1>Wayfarer<small>v2.4.3</small></h1>
+  <h1>Wayfarer<small>v2.7.1</small></h1>
   <span id="storyName"></span>
   <button id="usageBtn" title="Tokens and cost for this story"><span id="uTok"></span><span id="uCost"></span></button>
+  <button id="findBtn" aria-pressed="false" aria-label="Search the story" title="Search the story"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="lbl">Search</span></button>
   <button id="storiesBtn">Stories</button>
   <button id="setBtn" aria-label="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4.9a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.4A7.5 7.5 0 0 0 7 6.4l-2.4-.9-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-.9a7.5 7.5 0 0 0 2.6 1.5l.4 2.4h4l.4-2.4a7.5 7.5 0 0 0 2.6-1.5l2.4.9 2-3.4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span class="lbl">Settings</span></button>
   <button id="panelBtn" aria-controls="side" aria-expanded="true" title="Show or hide the side panel (Ctrl+.)"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.5 3v14" stroke="currentColor" stroke-width="1.6"/><path id="pbFill" d="M12.5 4.6h3.4a1 1 0 0 1 1 1v8.8a1 1 0 0 1-1 1h-3.4z" fill="currentColor" opacity=".35"/></svg><span id="pbLabel">Hide panel</span></button>
@@ -85,6 +87,13 @@ body.collapsed #side{display:none}
 
 <style>
 #story{display:flex;flex-direction:column;height:100%;overflow:hidden}
+#findBar{display:flex;gap:6px;align-items:center;padding:8px clamp(12px,3vw,24px);border-bottom:1px solid var(--line);background:var(--panel)}
+#findBar[hidden]{display:none}
+#findBar input{flex:1;min-height:40px}
+#findBar button{flex:none;min-height:40px;width:42px;padding:0}
+#fCount{flex:none;white-space:nowrap;min-width:5.5em;text-align:right}
+mark.hit{background:var(--goldbg);color:inherit;border-radius:3px;box-shadow:0 0 0 1px var(--goldbg)}
+mark.hit.cur{background:var(--gold);color:light-dark(#fff,#1a1305);box-shadow:0 0 0 2px var(--gold)}
 #log{flex:1;overflow-y:auto;padding:28px clamp(16px,4vw,56px) 20px}
 #log .in{max-width:860px;margin:0 auto}
 .nar{font:calc(18px*var(--cs))/1.6 var(--serif);margin:0 0 26px}
@@ -102,12 +111,23 @@ body.collapsed #side{display:none}
 .editing{white-space:normal}
 #editBox{font:calc(16px*var(--cs))/1.5 var(--serif);min-height:90px;margin-top:4px}
 .editing .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.nar .edited{display:block;margin-top:-.5em}
+.nact{position:relative;display:flex;justify-content:flex-end;margin-top:-6px}
+.nact .dots{min-height:30px;padding:0 10px;border:0;background:transparent;color:var(--mute);font-size:14px;letter-spacing:1px;opacity:.55}
+.nar:hover .dots,.dots[aria-expanded=true],.dots:focus-visible{opacity:1}
+@media(pointer:coarse){.nact .dots{opacity:.8;min-height:36px}}
+.menu{position:absolute;right:0;top:100%;z-index:4;display:flex;flex-direction:column;min-width:200px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 10px 30px #0005}
+.menu button{border:0;background:transparent;text-align:left;font:500 14px var(--sans);min-height:42px;border-radius:7px}
+.menu button:hover:not(:disabled){background:var(--panel2)}
+.nar.editing .elab{display:block;font:600 calc(12px*var(--cs)) var(--sans);color:var(--gold);margin-bottom:4px}
+#narBox{font:calc(16px*var(--cs))/1.55 var(--serif);min-height:120px}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:30;max-width:min(520px,92vw);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-size:14px;box-shadow:0 8px 30px #0006}
 .editing .row button{min-height:38px;padding:4px 12px;font-size:calc(13px*var(--cs))}
 .div{text-align:center;color:var(--mute);font:italic calc(15px*var(--cs)) var(--serif);margin:6px 0 26px;display:flex;align-items:center;gap:12px}
 .div::before,.div::after{content:'';flex:1;border-top:1px solid var(--line)}
 .fx{display:inline-block;font:600 calc(12.5px*var(--cs)) var(--sans);padding:1px 9px;border-radius:99px;border:1px solid var(--line);background:var(--panel2);vertical-align:2px;margin:0 2px}
 .fx.neg{color:var(--red);border-color:currentColor}.fx.pos{color:var(--green);border-color:currentColor}
-.fx.npc{color:var(--blue);border-color:currentColor}.fx.place{color:var(--plum);border-color:currentColor}
+.fx.npc{color:var(--blue);border-color:currentColor}.fx.place{color:var(--plum);border-color:currentColor}.fx.thread{color:var(--gold);border-color:currentColor}
 .err{border:1px solid var(--red);color:var(--red);border-radius:10px;padding:10px 14px;margin:0 0 20px;font-size:calc(14px*var(--cs))}
 .err button{margin-top:8px}
 #zero{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,4vw,34px);margin-top:4vh}
@@ -121,13 +141,20 @@ body.collapsed #side{display:none}
 #say{min-height:56px;max-height:240px;resize:none;font-family:var(--serif);font-size:calc(17px*var(--cs))}
 #composer .bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:13px}
 #composer .bar button{min-height:34px;padding:4px 10px;font-size:13px}
+#sugs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
+#sugs[hidden]{display:none}
+#sugs .sl{font:600 12px var(--sans);color:var(--gold);width:100%}
+#sugs .sug{font:calc(15px*var(--cs))/1.35 var(--serif);text-align:left;min-height:40px;padding:6px 12px;border-radius:12px;background:var(--goldbg);border-color:var(--gold);color:var(--ink);max-width:100%}
+#sugs .sx{min-height:36px;width:36px;padding:0;border:0;background:transparent;color:var(--mute);margin-left:auto}
 #oocBtn[aria-pressed=true]{background:var(--panel2);border-color:var(--mute);color:var(--ink)}
 .grow{flex:1}
 .hint{color:var(--mute);font-size:12.5px}
 </style>
 <main id="story">
+  <div id="findBar" hidden><input id="fq" type="search" placeholder="Search the story" aria-label="Search the story" enterkeyhint="search"><span id="fCount" class="hint" aria-live="polite"></span><button id="fPrev" aria-label="Earlier match" title="Earlier match (Enter)">↑</button><button id="fNext" aria-label="Later match" title="Later match (Shift+Enter)">↓</button><button id="fClose" aria-label="Close search">✕</button></div>
   <div id="log"><div class="in" id="logIn"></div></div>
   <div id="composer"><div class="in">
+    <div id="sugs" hidden></div>
     <div class="main">
       <textarea id="say" rows="2" placeholder="What do you do?  (↑ edits your last message)"></textarea>
       <button id="sendBtn" class="pri">Send</button>
@@ -135,6 +162,7 @@ body.collapsed #side{display:none}
     </div>
     <div class="bar">
       <button id="oocBtn" aria-pressed="false" title="Talk to the Narrator out of character">OOC</button>
+      <button id="sugBtn" title="Get three ideas for what you could do next">Suggested</button>
       <span class="grow"></span>
       <button id="contBtn" title="Ask the Narrator to keep going">Continue</button>
       <button id="retryBtn" title="Rewrite the Narrator's last reply">Retry</button>
@@ -145,8 +173,8 @@ body.collapsed #side{display:none}
 
 <style>
 #side{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;height:100%;overflow:hidden}
-#tabs{display:flex;border-bottom:1px solid var(--line)}
-#tabs button{flex:1;white-space:nowrap;border:0;border-radius:0;background:transparent;border-bottom:3px solid transparent;min-height:46px;font-weight:500;color:var(--mute);padding:8px 3px;font-size:13.5px}
+#tabs{display:flex;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}#tabs::-webkit-scrollbar{display:none}
+#tabs button{flex:1 0 auto;white-space:nowrap;border:0;border-radius:0;background:transparent;border-bottom:3px solid transparent;min-height:46px;font-weight:500;color:var(--mute);padding:8px 7px;font-size:13.5px}
 #tabs button[aria-selected=true]{border-bottom-color:var(--gold);color:var(--ink)}
 .pane{flex:1;overflow-y:auto;padding:16px 18px 30px}
 .pane[hidden]{display:none}
@@ -172,7 +200,21 @@ body.collapsed #side{display:none}
 .ent details textarea{font:14px var(--sans);padding:6px}
 .ent .foot button{min-height:30px;padding:2px 10px;font-size:12.5px;border:0;background:transparent;color:var(--mute)}
 .ent.new{border-color:var(--gold)}
-#places .ent{border-left:3px solid var(--plum)}#chars .ent{border-left:3px solid var(--blue)}
+#places .ent{border-left:3px solid var(--plum)}#chars .ent{border-left:3px solid var(--blue)}#threads .ent{border-left:3px solid var(--gold)}
+.ent .head{display:flex;align-items:center;gap:8px}
+.ent .st{flex:none;min-height:28px;padding:2px 10px;font:600 12px var(--sans);border-radius:99px;color:var(--gold);border-color:var(--gold);background:var(--goldbg)}
+.ent .st[aria-pressed=true]{color:var(--green);border-color:var(--green);background:transparent}
+#threads .ent.done{border-left-color:var(--green);opacity:.85}
+.ent .rel{margin:4px 0 2px;padding:6px 8px;border-radius:8px;background:var(--panel2)}
+.ent .rel span{display:block;font-size:11.5px;font-weight:600;color:var(--blue)}
+.ent .rel textarea{font:14px/1.4 var(--sans);border:0;background:transparent;padding:0;width:100%}
+.track{border:1px solid var(--line);border-radius:12px;padding:6px 14px 4px;margin:18px 0 0}
+.track legend{font-size:13px;font-weight:600;color:var(--ink);padding:0 6px}
+.offnote{border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:13.5px;color:var(--mute)}
+.offnote[hidden]{display:none}.offnote button{display:block;margin-top:8px;min-height:36px;font-size:13px}
+#tabs button.off{opacity:.55}
+.findrow{display:flex;gap:6px}.findrow input{flex:1}.findrow select{flex:none;width:auto;max-width:48%}
+.donegrp{margin-top:14px}.donegrp>summary{cursor:pointer;color:var(--mute);font-size:13.5px;font-weight:600;min-height:32px;display:flex;align-items:center}
 #jText{min-height:320px;font:15px/1.55 var(--serif)}
 </style>
 <aside id="side">
@@ -180,14 +222,16 @@ body.collapsed #side{display:none}
     <button role="tab" data-t="you" aria-selected="true">You</button>
     <button role="tab" data-t="chars" aria-selected="false">Characters</button>
     <button role="tab" data-t="places" aria-selected="false">Places</button>
+    <button role="tab" data-t="threads" aria-selected="false">Threads</button>
     <button role="tab" data-t="journal" aria-selected="false">Journal</button>
     <button role="tab" data-t="setup" aria-selected="false">Setup</button>
   </div>
   <section class="pane" id="p-you"></section>
   <section class="pane" id="p-chars" hidden></section>
   <section class="pane" id="p-places" hidden></section>
+  <section class="pane" id="p-threads" hidden></section>
   <section class="pane" id="p-journal" hidden>
-    <p class="note">The Narrator always gets this journal, your character, and the Characters and Places lists. Older messages are condensed into it, so long stories stay within the model's memory and don't cost too much. You can edit it.</p>
+    <p class="note">The Narrator always gets this journal, your character, and the Characters, Places and Threads lists. Older messages are condensed into it, so long stories stay within the model's memory and don't cost too much. You can edit it.</p>
     <textarea id="jText" placeholder="Nothing recorded yet."></textarea>
     <p class="note" id="jStat"></p>
     <button id="jSum">Update journal now</button>
@@ -205,6 +249,12 @@ body.collapsed #side{display:none}
     <textarea id="sPremise" rows="6" placeholder="Leave blank and the Narrator invents one. Or: a rain-soaked port city on the edge of an empire, where you've just arrived with no money and a letter you can't read…"></textarea>
     <label for="sPrefs">Preferences and limits</label>
     <textarea id="sPrefs" rows="5" placeholder="E.g. slow-burn pacing, lots of dialogue, no gore, keep romance off-screen, more exploration than fighting…"></textarea>
+    <fieldset class="track"><legend>What the Narrator keeps track of</legend>
+      <label class="check"><input type="checkbox" id="trk-npcs"> Characters, and how they feel about you</label>
+      <label class="check"><input type="checkbox" id="trk-places"> Places</label>
+      <label class="check"><input type="checkbox" id="trk-threads"> Threads</label>
+      <p class="note">Switching one off means the Narrator no longer sees that list and won't add to it or change it. Nothing is deleted, and you can still edit the list yourself.</p>
+    </fieldset>
   </section>
 </aside>
 </div>
@@ -251,6 +301,9 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
   <datalist id="modelList"></datalist>
   <label for="cKey">API key</label><input id="cKey" type="password" autocomplete="off" spellcheck="false">
   <label class="check"><input type="checkbox" id="cRemember"> Remember the key in this browser (otherwise it's forgotten when you close the tab)</label>
+  <label for="cSize">Story text size: <span id="cSizeV"></span></label>
+  <div class="addrow" style="align-items:center"><input id="cSize" type="range" min="80" max="170" step="5" aria-describedby="cSizeNote"><button type="button" id="cSizeReset">Default</button></div>
+  <p class="note" id="cSizeNote" style="margin-top:2px">Saved for this device only, so your phone and computer can each have their own size.</p>
   <div class="two">
     <div><label for="cTemp">Creativity (temperature): <span id="cTempV"></span></label><input id="cTemp" type="range" min="0" max="1.5" step="0.05"></div>
     <div><label for="cMax">Max reply length (tokens)</label><input id="cMax" type="number" min="200" max="8000" step="100"></div>
@@ -265,6 +318,17 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
   <p class="note" id="cNote"></p>
   <div id="tOut"></div>
   <div class="act"><button id="cTest">Test connection</button><button id="cClose" class="pri">Done</button></div>
+</dialog>
+
+<div id="toast" role="status" hidden></div>
+
+<dialog id="bookDlg">
+  <h2 id="bkTitle">Export as a book</h2>
+  <p class="note">A clean, readable copy of the story, with no buttons or tags, to keep, share or print.</p>
+  <label class="check"><input type="checkbox" id="bkMine" checked> Include my own lines between the Narrator's</label>
+  <label class="check"><input type="checkbox" id="bkCast" checked> Include my character's introduction and the people, places and threads at the end</label>
+  <p class="note" id="bkStat" aria-live="polite"></p>
+  <div class="act"><button id="bkClose">Close</button><button id="bkPrint">Open to print or save as PDF</button><button id="bkSave" class="pri">Save the book</button></div>
 </dialog>
 
 <dialog id="conflictDlg">
@@ -295,7 +359,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
 
 <script>
 {
-const VERSION='2.4.3';
+const VERSION='2.7.1';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
@@ -320,7 +384,7 @@ const saveSettings=()=>{LS.set('wayfarer.settings',settings);try{sessionStorage.
 const GENRES=['Fantasy','Science fiction','Modern day','Noir mystery','Post-apocalyptic','Historical','Horror','Cyberpunk','Western','Slice of life','Mythic folklore'];
 const TONES=['Grounded and realistic','Lighthearted','Dark and gritty','Tense and suspenseful','Whimsical','Epic','Cozy','Romantic','Melancholy'];
 const newChar=()=>({name:'',appearance:'',personality:'',background:'',goals:'',notes:'',inv:[],money:0,currency:'coins'});
-const newStory=(name='New story')=>({id:uid(),v:2,name,created:Date.now(),updated:Date.now(),genre:'Fantasy',tone:TONES[0],length:'medium',premise:'',prefs:'',char:newChar(),npcs:[],places:[],msgs:[],summary:'',sumUpTo:0,started:false,usage:[]});
+const newStory=(name='New story')=>({id:uid(),v:2,name,created:Date.now(),updated:Date.now(),genre:'Fantasy',tone:TONES[0],length:'medium',premise:'',prefs:'',char:newChar(),npcs:[],places:[],threads:[],track:{npcs:true,places:true,threads:true},msgs:[],summary:'',sumUpTo:0,started:false,usage:[]});
 let db=LS.get('wayfarer.db',null);
 if(!db||!db.stories||!Object.keys(db.stories).length){const s=newStory('First story');db={stories:{[s.id]:s},current:s.id}}
 if(!db.stories[db.current])db.current=Object.keys(db.stories)[0];
@@ -330,29 +394,46 @@ const cur=()=>db.stories[db.current];
 let saveT;const save=(touch=true)=>{if(touch)cur().updated=Date.now();clearTimeout(saveT);saveT=setTimeout(()=>{LS.set('wayfarer.db',db);if(typeof syncDot==='function')syncDot()},250)};
 addEventListener('beforeunload',()=>LS.set('wayfarer.db',db));
 
-/* ---------- people & places ---------- */
+/* ---------- characters, places & threads ---------- */
+// is the Narrator allowed to see and update this list in this story?
+const on=(s,kind)=>s.track?.[kind]!==false;
 const ENT={
   npcs:{pane:'#p-chars',wrap:'chars',tab:'chars',label:'Characters',one:'character',chip:'npc',
-    intro:'The Narrator adds the people who matter as they appear, and updates them when something changes. Edit anything here: the Narrator reads this list every turn.',
-    ph:'Who they are, where to find them, how they feel about you',empty:'No one yet. People appear here as the Narrator introduces them.',
+    intro:'The Narrator adds the people who matter as they appear, and keeps how they feel about you up to date. Edit anything here: the Narrator reads this list every turn.',
+    ph:'Who they are and where to find them',empty:'No one yet. People appear here as the Narrator introduces them.',
     scan:'every named character who matters to the story (skip unnamed walk-ons and the player character)',
-    form:'one sentence: who they are, where they can be found, and how they feel about the player character, as of the latest events'},
+    form:'one sentence: who they are and where they can be found | a short phrase: how they feel about the player character and why, as of the latest events'},
   places:{pane:'#p-places',wrap:'places',tab:'places',label:'Places',one:'place',chip:'place',
     intro:'Locations you discover are added here: towns, buildings, landmarks, regions. The Narrator reads this list every turn to keep the world consistent.',
     ph:'What it is, where it is, and what stands out about it',empty:'Nowhere yet. Places appear here as you discover them.',
     scan:'every named place that matters to the story: settlements, buildings, landmarks, regions',
-    form:'one sentence: what it is, where it lies relative to other places, and what stands out about it, as of the latest events'}
+    form:'one sentence: what it is, where it lies relative to other places, and what stands out about it, as of the latest events'},
+  threads:{pane:'#p-threads',wrap:'threads',tab:'threads',label:'Threads',one:'thread',chip:'thread',
+    intro:'Unfinished business: quests, promises, debts, mysteries and rivalries. The Narrator adds them as they come up, marks them resolved, and weaves open ones back into the story.',
+    ph:"What it's about and where it stands",empty:'No threads yet. Unfinished business appears here as the story creates it.',
+    scan:'every storyline that matters, open or resolved: quests, promises, debts, mysteries, rivalries and unfinished business',
+    form:'one sentence: what it is about and where it stands now | open or resolved'}
 };
 function findEnt(s,kind,name){
   const n=name.toLowerCase().trim(),arr=s[kind];
   return arr.find(x=>x.name.toLowerCase()===n)||arr.find(x=>{const a=x.name.toLowerCase();return a&&(a.startsWith(n+' ')||n.startsWith(a+' ')||a==='the '+n||n==='the '+a)});
 }
-function upsertEnt(s,kind,name,desc){
-  if(!name||!desc)return null;
+// fields: {desc, rel, status}; returns what changed so it can be undone, or null
+function upsertEnt(s,kind,name,fields){
+  name=String(name||'').trim();if(!name)return null;
+  const f={};for(const k of ['desc','rel','status'])if(fields[k]!=null&&String(fields[k]).trim())f[k]=String(fields[k]).trim();
+  if(!Object.keys(f).length)return null;
   const ex=findEnt(s,kind,name);
-  if(ex){if(ex.desc===desc&&ex.name.length>=name.length)return null;const prev={name:ex.name,desc:ex.desc,upd:ex.upd};
-    if(name.length>ex.name.length)ex.name=name;ex.desc=desc;ex.upd=Date.now();return {id:ex.id,prev}}
-  const e={id:uid(),name,desc,notes:'',met:Date.now(),upd:Date.now()};s[kind].push(e);return {id:e.id,prev:null};
+  if(ex){
+    const longer=name.length>ex.name.length,changed=Object.keys(f).filter(k=>(ex[k]??'')!==f[k]);
+    if(!changed.length&&!longer)return null;
+    const prev={name:ex.name,upd:ex.upd};for(const k of changed)prev[k]=ex[k]??'';
+    if(longer)ex.name=name;for(const k of changed)ex[k]=f[k];ex.upd=Date.now();return {id:ex.id,prev};
+  }
+  const e={id:uid(),name,desc:f.desc||'',notes:'',met:Date.now(),upd:Date.now()};
+  if(kind==='npcs')e.rel=f.rel||'';
+  if(kind==='threads')e.status=f.status||'open';
+  s[kind].push(e);return {id:e.id,prev:null};
 }
 
 /* ---------- Narrator tags ---------- */
@@ -360,7 +441,10 @@ const TAG=/\[\[([^\]]+?)\]\]/g;
 function parseTag(b){
   let m;
   if(m=b.match(/^\s*(char|character|npc|person)\s+([^|]+?)\s*\|\s*(.+?)\s*$/i))return {t:'ent',kind:'npcs',name:m[2].trim(),desc:m[3].trim()};
+  if(m=b.match(/^\s*(rel|relationship|feels?)\s+([^|]+?)\s*\|\s*(.+?)\s*$/i))return {t:'ent',kind:'npcs',name:m[2].trim(),rel:m[3].trim()};
   if(m=b.match(/^\s*(place|location)\s+([^|]+?)\s*\|\s*(.+?)\s*$/i))return {t:'ent',kind:'places',name:m[2].trim(),desc:m[3].trim()};
+  if(m=b.match(/^\s*(thread|quest)\s+(done|resolved|closed|completed?)\s*:?\s+([^|]+?)\s*(?:\|\s*(.+?))?\s*$/i))return {t:'ent',kind:'threads',name:m[3].trim(),desc:(m[4]||'').trim(),status:'resolved'};
+  if(m=b.match(/^\s*(thread|quest)\s+([^|]+?)\s*\|\s*(.+?)\s*$/i))return {t:'ent',kind:'threads',name:m[2].trim(),desc:m[3].trim(),status:'open'};
   if(m=b.match(/^\s*(money|gold|coins?|cash)\s*([+-−])\s*(\d+(?:\.\d+)?)\s*$/i))return {t:'money',d:(m[2]==='+'?1:-1)*+m[3]};
   if(m=b.match(/^\s*item\s*([+-−])\s*(.+?)\s*$/i))return {t:'item',add:m[1]==='+',name:m[2]};
   return null;
@@ -370,7 +454,7 @@ function applyFx(s,msg){
   const ch=s.char;msg.fx=[];
   for(const m of msg.text.matchAll(TAG)){
     const t=parseTag(m[1]);if(!t)continue;
-    if(t.t==='ent'){const r=upsertEnt(s,t.kind,t.name,t.desc);if(r)msg.fx.push({k:'ent',kind:t.kind,...r})}
+    if(t.t==='ent'){if(!on(s,t.kind))continue;const r=upsertEnt(s,t.kind,t.name,{desc:t.desc,rel:t.rel,status:t.status});if(r)msg.fx.push({k:'ent',kind:t.kind,...r})}
     else if(t.t==='money'){const b=+ch.money||0,a=Math.max(0,Math.round((b+t.d)*100)/100);ch.money=a;msg.fx.push({k:'money',d:a-b})}
     else if(t.add){ch.inv.push(t.name);msg.fx.push({k:'inv',add:true,name:t.name})}
     else{const i=findIdx(ch.inv,t.name);if(i<0)continue;const [r]=ch.inv.splice(i,1);msg.fx.push({k:'inv',add:false,name:r})}
@@ -390,9 +474,31 @@ function revertFx(s,msg){
 /* ---------- prompt ---------- */
 function systemPrompt(s){
   const ch=s.char,len={short:'50 to 70 words',medium:'100 to 150 words',long:'150 to 250 words'}[s.length]||'100 to 150 words';
-  const list=kind=>s[kind].map(e=>`- ${e.name}: ${e.desc}${e.notes?.trim()?` (player's notes: ${e.notes.trim()})`:''}`).join('\n')||'None yet.';
+  const notes=e=>e.notes?.trim()?` (player's notes: ${e.notes.trim()})`:'';
+  const people=s.npcs.filter(e=>e.name.trim()).map(e=>`- ${e.name}: ${e.desc||'no description yet'}${e.rel?.trim()?` How they feel about you: ${e.rel.trim()}.`:''}${notes(e)}`).join('\n')||'None yet.';
+  const places=s.places.filter(e=>e.name.trim()).map(e=>`- ${e.name}: ${e.desc}${notes(e)}`).join('\n')||'None yet.';
+  const th=s.threads.filter(e=>e.name.trim()),open=th.filter(e=>e.status!=='resolved'),done=th.filter(e=>e.status==='resolved').sort((a,b)=>(b.upd||0)-(a.upd||0)).slice(0,10);
   const f=(lab,v)=>v&&String(v).trim()?`${lab}: ${String(v).trim()}\n`:'';
+  const pc=ch.name?.trim()||'the player character',PC=ch.name?.trim()||'The player character';
   return `You are the Narrator of an open-world interactive story. One player plays a single character; you voice everything else: the world, its people, and what happens.
+
+## The one rule you must never break: ${pc} belongs to the player
+${PC} is controlled by the player and only the player. You never speak, act, decide, think or feel for ${pc}: not even a little, not even a small gesture, and not even to keep the story moving. This rule outranks every other instruction here, including reply length and pacing.
+
+Never write any of these for ${pc}:
+- Words in their voice, quoted or reported: "you say…", "you tell her…", "you ask…", "you agree", "you thank him", "you laugh and reply".
+- Actions the player didn't write, including small ones and the next step of something they started: "you nod", "you smile", "you draw your sword", "you follow her inside", "you pocket the coin", "you sit down".
+- Decisions, intentions or plans: "you decide to…", "you resolve to…", "you choose…", "you make up your mind".
+- Thoughts, feelings, memories, opinions or realizations: "you feel afraid", "you think she's lying", "you remember…", "you realize…", "relief washes over you", "you can't help but admire…".
+- How they react to anything, unless the player has already said how.
+
+What you may do: carry out exactly what the player wrote and nothing more; describe what happens as a result; describe what ${pc} perceives (sights, sounds, smells, what others say and do); and describe the world acting on them ("the rain soaks through your coat", "the blow knocks you off your feet"), but never their response to it.
+- If the player's message is short or vague, do only what it clearly says, then stop.
+- If an action takes several steps, go only as far as the player wrote.
+- When someone speaks to ${pc} or asks them something, stop right there and let the player answer.
+- End every reply at the first moment ${pc} would need to speak, act or decide.
+- Before you finish a reply, reread it and remove every sentence in which ${pc} speaks, acts, decides, thinks or feels on their own.
+The only exception: when the player asks out of character for suggestions, you may describe options for them to choose from.
 
 ## The story
 Title: ${s.name}
@@ -404,32 +510,45 @@ ${s.prefs.trim()?`Player's preferences and limits (always respect these):\n${s.p
 ${f('Name',ch.name)||'Name: not given; ask or let the player name themselves.\n'}${f('Appearance',ch.appearance)}${f('Personality',ch.personality)}${f('Background',ch.background)}${f('Goals',ch.goals)}${f('Other notes',ch.notes)}Inventory: ${ch.inv.length?ch.inv.join('; '):'nothing listed'}
 Money: ${ch.money} ${ch.currency||'coins'}
 
-## Characters met so far (keep them consistent)
-${list('npcs')}
+${on(s,'npcs')?`## Characters met so far (keep them consistent)
+${people}
 
-## Places discovered so far (keep the geography consistent)
-${list('places')}
+`:''}${on(s,'places')?`## Places discovered so far (keep the geography consistent)
+${places}
 
-## Story journal (what happened before the messages below)
+`:''}${on(s,'threads')?`## Open threads (unfinished business)
+${open.map(e=>`- ${e.name}: ${e.desc}${notes(e)}`).join('\n')||'None yet.'}
+${done.length?`\nRecently resolved:\n${done.map(e=>`- ${e.name}: ${e.desc}`).join('\n')}\n`:''}
+`:''}## Story journal (what happened before the messages below)
 ${s.summary.trim()||'The story is just beginning.'}
 
 ## How to narrate
 - Write in second person, present tense ("you step into the rain"). Keep every reply to ${len}; this is a firm limit (tags don't count toward it).
 - This is freeform role-play: there are no dice, stats or game rules. Decide what happens from what is plausible for this character, their skills, background and belongings, and the situation. Actions can succeed, partly succeed or fail, and choices have lasting consequences.
-- The player controls their character completely. Never decide their actions, words, thoughts or feelings; describe only what they perceive and the world's response. Stop at a moment where they can act. Don't end every reply with "What do you do?" and don't list options unless asked.
+- Follow the one rule above at all times: describe only what ${pc} perceives and the world's response, and stop where the player can act. Don't end every reply with "What do you do?" and don't list options unless asked.
 - The world is open. The player can go anywhere and pursue anything; don't railroad them toward a plot. Offer hooks, rumors and opportunities, and let the world move on its own: people have their own goals, time passes, and events happen off-screen.
-- Give characters distinct voices, motives and memories. They remember how the player treated them.
-- When the player gains, spends or loses money or items, put tags inline where it happens so the app updates their inventory:
+- Give characters distinct voices, motives and memories. They remember how the player treated them, and their feelings change with what the player does.
+${on(s,'threads')?`- Let open threads resurface naturally when it fits (a reminder, a rumor, a consequence), but never force them or resolve them for the player.
+`:''}- When the player gains, spends or loses money or items, put tags inline where it happens so the app updates their inventory:
   [[money +25]]  [[money -5]]  [[item + Brass key]]  [[item - Lantern]]
-  Use the exact name from the inventory when removing an item. Only tag real changes.
-- When a named character who matters first appears, or something important about them changes (attitude, whereabouts, a secret revealed, death), add:
-  [[char Mara Voss | Sharp-tongued harbor-master of Greyhaven; owes you a favor but hides a smuggling debt]]
-- When the player first reaches or learns of a named place that matters, or it changes, add:
+  Use the exact name from the inventory when removing an item. Only tag real changes. Use only the tag types described here.
+${on(s,'npcs')?`- When a named character who matters first appears, or something important about them changes (whereabouts, a secret revealed, death), add:
+  [[char Mara Voss | Sharp-tongued harbor-master of Greyhaven who hides a smuggling debt]]
+- When a character's feelings toward the player are first clear, or change, add a short relationship line saying how they feel and why:
+  [[rel Mara Voss | Grudging respect: you kept her secret, but she still doesn't trust you]]
+`:''}${on(s,'places')?`- When the player first reaches or learns of a named place that matters, or it changes, add:
   [[place The Drowned Lantern | Smoky dockside tavern in Greyhaven's lower harbor, where smugglers trade news]]
-  For both, write one sentence and spell the name exactly as before so the entry is updated, not duplicated. Skip unnamed walk-ons and passing mentions. Never invent other tag types.
-- Messages starting with "(OOC)" are the player speaking out of character: answer plainly and briefly as the Narrator, then return to the story if appropriate.
-- Use light Markdown only: short paragraphs, **bold** for important names, places and items, *italics* for emphasis or sounds.`;
+`:''}${on(s,'threads')?`- When a quest, promise, debt, mystery or other unfinished business begins or moves forward, add a thread. When it is settled (done, failed or abandoned), mark it resolved:
+  [[thread Find Pip's brother | Pip's older brother vanished near the mill last spring; the miller is hiding something]]
+  [[thread done Find Pip's brother | Found him hiding in the mill cellar and brought him home]]
+`:''}${['npcs','places','threads'].some(k=>on(s,k))?`- For all of these, write one sentence (or a short phrase for relationships) and spell the name exactly as before so the entry is updated, not duplicated. Skip unnamed walk-ons and passing mentions. Never invent other tag types.
+`:''}- Messages starting with "(OOC)" are the player speaking out of character: answer plainly and briefly as the Narrator, then return to the story if appropriate.
+- Use light Markdown only: short paragraphs, **bold** for important names, places and items, *italics* for emphasis or sounds.
+
+Remember, above everything else: never speak, act, decide, think or feel for ${pc}. Describe the world, then stop and let the player act.`;
 }
+// sent when you press Continue: the world moves on, your character doesn't
+const CONTINUE='(Continue the scene from the world\'s side: what other people do and what happens around me. Do not speak, act, decide or feel for my character, and stop as soon as I need to respond.)';
 function buildMessages(s){
   const out=[];
   for(const m of s.msgs.slice(s.sumUpTo)){
@@ -439,7 +558,7 @@ function buildMessages(s){
     if(last&&last.role===m.role)last.content+='\n\n'+content;else out.push({role:m.role,content});
   }
   if(!out.length||out[0].role!=='user')out.unshift({role:'user',content:'(Continue the story from the journal.)'});
-  if(out[out.length-1].role!=='user')out.push({role:'user',content:'(Continue.)'});
+  if(out[out.length-1].role!=='user')out.push({role:'user',content:CONTINUE});
   return out;
 }
 
@@ -555,17 +674,26 @@ function narHTML(msg){
   const raw=msg.text.replace(TAG,(all,body)=>{
     const t=parseTag(body);let h;
     if(!t)h=esc(all);
-    else if(t.t==='ent')h=`<span class="fx ${ENT[t.kind].chip}" title="${esc(t.desc)}">${t.kind==='npcs'?'Character':'Place'}: ${esc(t.name)}</span>`;
+    else if(t.t==='ent'&&!on(cur(),t.kind))h='';
+    else if(t.t==='ent'){const lab=t.kind==='places'?'Place':t.kind==='threads'?(t.status==='resolved'?'Resolved':'Thread'):t.rel?'Feelings':'Character';h=`<span class="fx ${ENT[t.kind].chip}" title="${esc(t.desc||t.rel||'')}">${lab}: ${esc(t.name)}</span>`}
     else if(t.t==='money')h=`<span class="fx ${t.d<0?'neg':'pos'}">${t.d<0?'−':'+'}${Math.abs(t.d)} ${esc(cur_)}</span>`;
     else h=`<span class="fx">${t.add?'Gained ':'Lost '}${esc(t.name)}</span>`;
     chips.push(h);return `\u0000${chips.length-1}\u0000`;
   });
   return md(esc(raw)).replace(/\u0000(\d+)\u0000/g,(_,n)=>chips[n]);
 }
-let errBox=null,editingId=null;
+let errBox=null,editingId=null,narEditId=null,menuId=null;
 function lastPlayerIdx(s){for(let i=s.msgs.length-1;i>=s.sumUpTo;i--){const k=s.msgs[i].kind;if(k==='player'||k==='ooc')return i}return -1}
 function msgHTML(m,last){
-  if(m.kind==='dm')return `<div class="nar" data-id="${esc(m.id)}">${narHTML(m)}</div>`;
+  if(m.kind==='dm'){
+    const s=cur(),i=s.msgs.indexOf(m),latest=i===s.msgs.length-1;
+    if(narEditId===m.id)return `<div class="nar editing" data-id="${esc(m.id)}"><b class="elab">Editing the Narrator's reply</b><textarea id="narBox" aria-label="Edit the Narrator's reply">${esc(m.text)}</textarea>
+      <p class="hint">${latest?'Tags in [[double brackets]] update your money, items, characters, places and threads when you save.':'This is an older reply, so only the wording changes: money, items and lists stay as they are.'}</p>
+      <div class="row"><button class="pri" data-nsave>Save</button><button data-ncancel>Cancel</button></div></div>`;
+    const canBranch=i>=s.sumUpTo-1;
+    return `<div class="nar" data-id="${esc(m.id)}">${narHTML(m)}${m.edited?'<span class="edited">edited</span>':''}
+      <div class="nact"><button class="dots" data-menu="${esc(m.id)}" aria-expanded="${menuId===m.id}" aria-label="Options for this reply"${busy?' disabled':''}>•••</button>${menuId===m.id?`<span class="menu" role="menu"><button role="menuitem" data-nedit="${esc(m.id)}">Edit reply</button><button role="menuitem" data-branch="${esc(m.id)}"${canBranch?'':' disabled title="Not available before the journal was last updated"'}>Branch from here</button><button role="menuitem" data-ncopy="${esc(m.id)}">Copy text</button></span>`:''}</div></div>`;
+  }
   if(m.kind==='start')return `<div class="div">The story begins</div>`;
   const s=cur(),who=m.kind==='ooc'?'Out of character':esc(s.char.name||'You'),cls=m.kind==='ooc'?'ooc':'you';
   if(last&&editingId===m.id){const after=s.msgs.length-1>s.msgs.indexOf(m);
@@ -587,7 +715,8 @@ function renderLog(){
   if(!s.started&&!s.msgs.length){el.innerHTML=zeroHTML(s)+(errBox?errHTML():'');return}
   const lp=lastPlayerIdx(s);
   el.innerHTML=s.msgs.map((m,i)=>(i===s.sumUpTo&&i>0?'<div class="div">Earlier events are condensed in the journal</div>':'')+msgHTML(m,i===lp)).join('')+(errBox?errHTML():'');
-  const eb=$('#editBox');if(eb)eb.style.height=Math.max(90,eb.scrollHeight+4)+'px';
+  for(const id of ['#editBox','#narBox']){const eb=$(id);if(eb)eb.style.height=Math.max(90,eb.scrollHeight+4)+'px'}
+  if(findOpen)markHits(false);
 }
 const logBox=$('#log');
 const nearBottom=()=>logBox.scrollHeight-logBox.scrollTop-logBox.clientHeight<140;
@@ -595,10 +724,10 @@ const toBottom=()=>{logBox.scrollTop=logBox.scrollHeight};
 
 /* ---------- play ---------- */
 let busy=false,ctrl=null;
-const BUSY_IDS=['#contBtn','#retryBtn','#undoBtn','#jSum','#scan-npcs','#scan-places'];
-function setBusy(b){busy=b;$('#sendBtn').hidden=b;$('#stopBtn').hidden=!b;BUSY_IDS.forEach(id=>{const e=$(id);if(e)e.disabled=b});$$('.editbtn').forEach(x=>{if(b)x.disabled=true});updateBar()}
-function updateBar(){const s=cur();if(busy)return;const last=s.msgs[s.msgs.length-1];$('#retryBtn').disabled=!last||last.kind!=='dm';$('#undoBtn').disabled=!s.msgs.length;$('#contBtn').disabled=!s.started}
-function refreshSide(){renderYou();renderEnt('npcs');renderEnt('places');renderJournal()}
+const BUSY_IDS=['#contBtn','#retryBtn','#undoBtn','#jSum','#scan-npcs','#scan-places','#scan-threads','#sugBtn'];
+function setBusy(b){busy=b;$('#sendBtn').hidden=b;$('#stopBtn').hidden=!b;BUSY_IDS.forEach(id=>{const e=$(id);if(e)e.disabled=b});if(!b)for(const k in ENT){const e=$('#scan-'+k);if(e)e.disabled=!on(cur(),k)}$$('.editbtn').forEach(x=>{if(b)x.disabled=true});updateBar()}
+function updateBar(){const s=cur();if(busy)return;$('#sugBtn').disabled=!s.started;const last=s.msgs[s.msgs.length-1];$('#retryBtn').disabled=!last||last.kind!=='dm';$('#undoBtn').disabled=!s.msgs.length;$('#contBtn').disabled=!s.started}
+function refreshSide(){renderYou();for(const k in ENT)renderEnt(k);renderJournal()}
 async function askNarrator(){
   if(busy)return;const s=cur();errBox=null;
   const messages=buildMessages(s),system=systemPrompt(s);
@@ -615,14 +744,14 @@ async function askNarrator(){
   if(!errBox&&+settings.autoSum>0&&s.msgs.length-s.sumUpTo>+settings.autoSum)summarize(true);
 }
 function send(){
-  if(busy)return;editingId=null;const s=cur(),t=$('#say').value.trim();
+  if(busy)return;editingId=null;narEditId=null;menuId=null;sugList=[];renderSugs();const s=cur(),t=$('#say').value.trim();
   if(!t)return;
-  if(!s.started){s.started=true;s.msgs.push({id:uid(),role:'user',kind:'start',text:'Begin the story. Set an evocative opening scene for my character, then let me act.'})}
+  if(!s.started){s.started=true;s.msgs.push({id:uid(),role:'user',kind:'start',text:'Begin the story. Set an evocative opening scene for my character, then stop and let me act. Do not speak or act for my character.'})}
   s.msgs.push({id:uid(),role:'user',kind:$('#oocBtn').getAttribute('aria-pressed')==='true'?'ooc':'player',text:t});
   $('#say').value='';autosize();setOOC(false);
   save();askNarrator();
 }
-function begin(){const s=cur();if(busy)return;s.started=true;s.msgs.push({id:uid(),role:'user',kind:'start',text:'Begin the story. Briefly establish who and where I am, set an evocative opening scene, then let me act.'});save();askNarrator()}
+function begin(){const s=cur();if(busy)return;s.started=true;s.msgs.push({id:uid(),role:'user',kind:'start',text:'Begin the story. Briefly establish who and where I am and set an evocative opening scene, then stop and let me act. Do not speak or act for my character.'});save();askNarrator()}
 function retry(){const s=cur(),last=s.msgs[s.msgs.length-1];if(busy||!last||last.kind!=='dm')return;revertFx(s,last);s.msgs.pop();save();refreshSide();askNarrator()}
 function undo(){
   const s=cur();if(busy||!s.msgs.length)return;let restore='';
@@ -632,6 +761,29 @@ function undo(){
   if(restore){$('#say').value=restore;autosize()}
   editingId=null;errBox=null;save();renderLog();refreshSide();updateBar();
 }
+function saveNarEdit(){
+  const s=cur(),i=s.msgs.findIndex(m=>m.id===narEditId),nb=$('#narBox');if(busy||i<0||!nb)return;
+  const t=nb.value.trim();if(!t){nb.focus();return}
+  const m=s.msgs[i];
+  if(t!==m.text){
+    if(i===s.msgs.length-1){revertFx(s,m);m.text=t;applyFx(s,m)}else m.text=t;
+    m.edited=true;
+  }
+  narEditId=null;save();renderLog();refreshSide();updateBar();
+}
+function branchFrom(id){
+  const s=cur(),i=s.msgs.findIndex(m=>m.id===id);if(busy||i<0||i<s.sumUpTo-1)return;
+  const b=JSON.parse(JSON.stringify(s));
+  // roll the copy back to this moment by undoing everything later replies changed
+  for(let j=b.msgs.length-1;j>i;j--)revertFx(b,b.msgs[j]);
+  b.msgs=b.msgs.slice(0,i+1);
+  const now=Date.now();
+  Object.assign(b,{id:uid(),name:`${s.name} (branch)`,created:now,updated:now+1,syncAt:0,usage:[],branchOf:s.id});
+  if(b.sumUpTo>b.msgs.length)b.sumUpTo=b.msgs.length;
+  db.stories[b.id]=b;menuId=null;switchTo(b.id);save(false);
+  toast(`You're now in “${b.name}”. The original story is unchanged; switch back any time from Stories.`,6000);
+}
+let toastT;function toast(text,ms=2800){const t=$('#toast');t.textContent=text;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,ms)}
 function startEdit(){const s=cur(),i=lastPlayerIdx(s);if(busy||i<0)return;editingId=s.msgs[i].id;renderLog();const eb=$('#editBox');eb.focus();eb.setSelectionRange(eb.value.length,eb.value.length);eb.scrollIntoView({block:'center'})}
 function saveEdit(resend){
   const s=cur(),i=s.msgs.findIndex(m=>m.id===editingId),eb=$('#editBox');
@@ -678,21 +830,28 @@ $('#p-you').addEventListener('click',e=>{const t=e.target.closest('button');if(!
   else if(t.id==='invAdd'){const v=$('#invIn').value.trim();if(!v)return;ch.inv.push(v);save();renderYou();$('#invIn').focus()}});
 $('#p-you').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='invIn'){e.preventDefault();$('#invAdd').click()}});
 
-/* ---------- Characters & Places tabs ---------- */
+/* ---------- Characters, Places & Threads tabs ---------- */
 let freshEnt=null;
 for(const [kind,E] of Object.entries(ENT)){
-  $(E.pane).innerHTML=`<p class="note" style="margin-top:0">${E.intro}</p>
+  $(E.pane).innerHTML=`<div class="offnote" id="off-${kind}" hidden>Tracking is off for this story: the Narrator doesn't see this list and won't change it. You can still edit it yourself.<button data-on="${kind}">Turn tracking back on</button></div>
+  <p class="note" style="margin-top:0">${E.intro}</p>
   <p class="note" id="count-${kind}" style="font-weight:600;color:var(--ink)"></p>
-  <input id="find-${kind}" placeholder="Search ${E.label.toLowerCase()}" aria-label="Search ${E.label.toLowerCase()}">
+  <div class="findrow"><input id="find-${kind}" placeholder="Search ${E.label.toLowerCase()}" aria-label="Search ${E.label.toLowerCase()}">
+  <select id="sort-${kind}" aria-label="Sort ${E.label.toLowerCase()}"><option value="recent">Recently updated</option><option value="az">A to Z</option><option value="added">Order added</option></select></div>
   <div id="${E.wrap}"></div>
   <div class="addrow" style="flex-wrap:wrap"><button id="add-${kind}">Add a ${E.one}</button><button id="scan-${kind}">Find ${E.label.toLowerCase()} in the story so far</button></div>
   <p class="note" id="stat-${kind}"></p>`;
   $('#find-'+kind).addEventListener('input',()=>renderEnt(kind));
-  $('#add-'+kind).onclick=()=>{const s=cur(),e={id:uid(),name:'',desc:'',notes:'',met:Date.now(),upd:Date.now()};s[kind].push(e);freshEnt=e.id;$('#find-'+kind).value='';save();renderEnt(kind);$(`.ent[data-id="${e.id}"] .nm`).focus()};
+  $('#sort-'+kind).addEventListener('change',e=>{const p=LS.get('wayfarer.sort',{});p[kind]=e.target.value;LS.set('wayfarer.sort',p);renderEnt(kind)});
+  $('#add-'+kind).onclick=()=>{const s=cur(),e={id:uid(),name:'',desc:'',notes:'',met:Date.now(),upd:Date.now()};if(kind==='npcs')e.rel='';if(kind==='threads')e.status='open';s[kind].push(e);freshEnt=e.id;$('#find-'+kind).value='';save();renderEnt(kind);$(`.ent[data-id="${e.id}"] .nm`).focus()};
   $('#scan-'+kind).onclick=()=>scanEnt(kind);
+  $(E.pane).querySelector('[data-on]').onclick=()=>{const s=cur();s.track={...(s.track||{}),[kind]:true};save();renderSetup();renderEnt(kind);renderLog()};
   const wrap=$('#'+E.wrap);
   wrap.addEventListener('input',ev=>{const card=ev.target.closest('.ent'),k=ev.target.dataset.k;if(!card||!k)return;const e=cur()[kind].find(x=>x.id===card.dataset.id);if(!e)return;e[k]=ev.target.value;if(ev.target.tagName==='TEXTAREA')fit(ev.target);save()});
-  wrap.addEventListener('click',ev=>{const b=ev.target.closest('button[data-del]');if(!b)return;
+  wrap.addEventListener('click',ev=>{
+    const st=ev.target.closest('button[data-st]');
+    if(st){const e=cur()[kind].find(x=>x.id===st.closest('.ent').dataset.id);if(!e)return;e.status=e.status==='resolved'?'open':'resolved';e.upd=Date.now();save();renderEnt(kind);return}
+    const b=ev.target.closest('button[data-del]');if(!b)return;
     if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Remove for good?';b.style.color='var(--red)';return}
     const s=cur(),id=b.closest('.ent').dataset.id;s[kind]=s[kind].filter(x=>x.id!==id);save();renderEnt(kind)});
 }
@@ -701,31 +860,56 @@ const fitIn=el=>el.querySelectorAll('.ent textarea').forEach(fit);
 const entRO=new ResizeObserver(es=>es.forEach(e=>fitIn(e.target)));
 for(const E of Object.values(ENT)){const pane=$(E.pane);entRO.observe(pane);pane.addEventListener('toggle',ev=>{if(ev.target.tagName==='DETAILS')fitIn(ev.target)},true)}
 document.fonts?.ready?.then(()=>{for(const E of Object.values(ENT))fitIn($(E.pane))});
+function entCard(kind,e){
+  const E=ENT[kind],done=e.status==='resolved';
+  return `<div class="ent${e.id===freshEnt?' new':''}${done?' done':''}" data-id="${esc(e.id)}">
+    <div class="head"><input class="nm" data-k="name" value="${esc(e.name)}" aria-label="Name" placeholder="Name">${kind==='threads'?`<button class="st" data-st aria-pressed="${done}" title="${done?'Mark as still open':'Mark as resolved'}">${done?'Resolved':'Open'}</button>`:''}</div>
+    <textarea data-k="desc" rows="1" aria-label="Description" placeholder="${esc(E.ph)}">${esc(e.desc)}</textarea>
+    ${kind==='npcs'?`<div class="rel"><span>How they feel about you</span><textarea data-k="rel" rows="1" aria-label="How ${esc(e.name||'they')} feel${e.name?'s':''} about you" placeholder="Not clear yet">${esc(e.rel||'')}</textarea></div>`:''}
+    <div class="foot"><details${e.notes?' open':''}><summary>Your notes</summary><textarea data-k="notes" rows="2" aria-label="Your notes">${esc(e.notes||'')}</textarea></details><button data-del>Remove</button></div></div>`;
+}
+// sort a list for display: recently updated first, A to Z (ignoring a leading "The"), or the order it was added
+const sortKey=n=>n.trim().replace(/^(the|a|an)\s+/i,'');
+function sortEnts(arr,how){
+  const a=arr.map((e,i)=>[e,i]);
+  if(how==='az')a.sort(([x,i],[y,j])=>(!x.name.trim())-(!y.name.trim())||sortKey(x.name).localeCompare(sortKey(y.name),undefined,{sensitivity:'base',numeric:true})||i-j);
+  else if(how==='added')a.sort(([x,i],[y,j])=>(x.met||0)-(y.met||0)||i-j);
+  else a.sort(([x,i],[y,j])=>(y.upd||0)-(x.upd||0)||j-i);
+  return a.map(([e])=>e);
+}
 function renderEnt(kind){
-  const E=ENT[kind],s=cur(),q=$('#find-'+kind).value.trim().toLowerCase();
-  const shown=s[kind].slice().sort((a,b)=>(b.upd||0)-(a.upd||0)).filter(e=>!q||(e.name+' '+e.desc+' '+(e.notes||'')).toLowerCase().includes(q));
-  $('#'+E.wrap).innerHTML=shown.map(e=>`<div class="ent${e.id===freshEnt?' new':''}" data-id="${esc(e.id)}">
-    <input class="nm" data-k="name" value="${esc(e.name)}" aria-label="Name" placeholder="Name">
-    <textarea data-k="desc" rows="2" aria-label="Description" placeholder="${esc(E.ph)}">${esc(e.desc)}</textarea>
-    <div class="foot"><details${e.notes?' open':''}><summary>Your notes</summary><textarea data-k="notes" rows="2" aria-label="Your notes">${esc(e.notes||'')}</textarea></details><button data-del>Remove</button></div></div>`).join('')
-    ||`<p class="hint" style="margin-top:14px">${q?'Nothing matches that search.':E.empty}</p>`;
+  const E=ENT[kind],s=cur(),q=$('#find-'+kind).value.trim().toLowerCase(),live=on(s,kind);
+  $('#off-'+kind).hidden=live;$(`#tabs [data-t=${E.tab}]`).classList.toggle('off',!live);$('#scan-'+kind).disabled=busy||!live;$('#scan-'+kind).title=live?'':'Tracking is off for this story';
+  const how=LS.get('wayfarer.sort',{})[kind]||'recent';$('#sort-'+kind).value=how;
+  const shown=sortEnts(s[kind],how).filter(e=>!q||[e.name,e.desc,e.rel,e.notes].join(' ').toLowerCase().includes(q));
+  let html;
+  if(kind==='threads'){
+    const open=shown.filter(e=>e.status!=='resolved'),done=shown.filter(e=>e.status==='resolved');
+    html=(open.length?open.map(e=>entCard(kind,e)).join(''):done.length&&!q?'<p class="hint" style="margin-top:14px">No open threads right now.</p>':'')+(done.length?`<details class="donegrp"${q?' open':''}><summary>Resolved (${done.length})</summary>${done.map(e=>entCard(kind,e)).join('')}</details>`:'');
+  }else html=shown.map(e=>entCard(kind,e)).join('');
+  $('#'+E.wrap).innerHTML=html||`<p class="hint" style="margin-top:14px">${q?'Nothing matches that search.':E.empty}</p>`;
   fitIn($('#'+E.wrap));
-  const n=s[kind].length;$('#count-'+kind).textContent=n?`${n} ${n===1?E.one:E.label.toLowerCase()}${q?`, ${shown.length} shown`:''}`:'';
+  const n=s[kind].length,open=kind==='threads'?s[kind].filter(e=>e.status!=='resolved').length:null;
+  $('#count-'+kind).textContent=n?(kind==='threads'?`${open} open, ${n-open} resolved`:`${n} ${n===1?E.one:E.label.toLowerCase()}`)+(q?` · ${shown.length} shown`:''):'';
 }
 async function scanEnt(kind){
-  const E=ENT[kind],s=cur();if(busy)return;const stat=$('#stat-'+kind);
+  const E=ENT[kind],s=cur();if(busy||!on(s,kind))return;const stat=$('#stat-'+kind);
   let story=s.msgs.filter(m=>m.text&&(m.kind==='dm'||m.kind==='player')).map(m=>(m.kind==='dm'?'Narrator: ':'Player: ')+m.text.replace(TAG,'')).join('\n\n');
   if(!story.trim()&&!s.summary.trim()){stat.textContent='There is no story yet to look through.';return}
   if(story.length>60000)story='…'+story.slice(-60000);
   setBusy(true);stat.textContent=`Looking through the story for ${E.label.toLowerCase()}…`;ctrl=new AbortController();
   try{
-    const known=s[kind].map(e=>`${e.name} | ${e.desc}`).join('\n');
+    const known=s[kind].filter(e=>e.name.trim()).map(e=>[e.name,e.desc,kind==='npcs'?e.rel:kind==='threads'?e.status:null].filter(x=>x!=null).join(' | ')).join('\n');
     const text=await callLLM({system:'You are the chronicler of an interactive story. You list things precisely and invent nothing.',
       messages:[{role:'user',content:`Story journal:\n${s.summary.trim()||'(empty)'}\n\nStory transcript:\n${story}\n\nAlready listed:\n${known||'(none)'}\n\nList ${E.scan}${kind==='npcs'&&s.char.name?` (the player character is ${s.char.name})`:''}. One per line, exactly in this form and nothing else:\nName | ${E.form}\nUse the same spelling as "Already listed" for anything already there.`}],
       signal:ctrl.signal,maxTokens:1500,track:{story:s,kind:'scan'}});
     let added=0,updated=0;
-    for(const line of text.split('\n')){const m=line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').match(/^(.+?)\s*\|\s*(.+)$/);if(!m)continue;
-      const name=m[1].replace(/\*\*/g,'').trim(),desc=m[2].trim(),had=!!findEnt(s,kind,name);if(upsertEnt(s,kind,name,desc))had?updated++:added++}
+    for(const line of text.split('\n')){
+      const parts=line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').split('|').map(x=>x.trim());if(parts.length<2||!parts[0])continue;
+      const name=parts[0].replace(/\*\*/g,''),fields={desc:parts[1]};
+      if(kind==='npcs'&&parts[2])fields.rel=parts[2];
+      if(kind==='threads')fields.status=/resol|done|closed|complete|fail|abandon/i.test(parts[2]||'')?'resolved':'open';
+      const had=!!findEnt(s,kind,name);if(upsertEnt(s,kind,name,fields))had?updated++:added++}
     save();stat.textContent=added||updated?`Added ${added}, updated ${updated}.`:`No new ${E.label.toLowerCase()} found.`;
   }catch(e){stat.textContent=e.name==='AbortError'?'':`Could not look for ${E.label.toLowerCase()}: ${e.message}`}
   setBusy(false);renderEnt(kind);updateBar();
@@ -737,8 +921,9 @@ $('#jText').addEventListener('input',e=>{cur().summary=e.target.value;save()});
 $('#jSum').onclick=()=>summarize(false);
 $('#genreList').innerHTML=GENRES.map(g=>`<option value="${esc(g)}">`).join('');
 $('#toneList').innerHTML=TONES.map(g=>`<option value="${esc(g)}">`).join('');
-function renderSetup(){const s=cur();$('#sName').value=s.name;$('#sGenre').value=s.genre;$('#sTone').value=s.tone;$('#sLen').value=s.length;$('#sPremise').value=s.premise;$('#sPrefs').value=s.prefs}
+function renderSetup(){const s=cur();for(const k in ENT)$('#trk-'+k).checked=on(s,k);$('#sName').value=s.name;$('#sGenre').value=s.genre;$('#sTone').value=s.tone;$('#sLen').value=s.length;$('#sPremise').value=s.premise;$('#sPrefs').value=s.prefs}
 for(const [id,k] of [['#sName','name'],['#sGenre','genre'],['#sTone','tone'],['#sLen','length'],['#sPremise','premise'],['#sPrefs','prefs']])$(id).addEventListener('input',e=>{cur()[k]=e.target.value;save();if(k==='name'){updateTitle();if(!cur().msgs.length)renderLog()}});
+for(const k of Object.keys(ENT))$('#trk-'+k).addEventListener('change',e=>{const s=cur();s.track={...(s.track||{}),[k]:e.target.checked};save();renderEnt(k);renderLog()});
 function updateTitle(){const s=cur();$('#storyName').textContent=`${s.name}${s.char.name?' · '+s.char.name:''}`}
 
 /* ---------- tabs ---------- */
@@ -761,6 +946,7 @@ $('#tabs').addEventListener('click',e=>{const t=e.target.closest('button')?.data
 syncPanelBtn();
 
 /* ---------- log clicks & composer ---------- */
+document.addEventListener('click',e=>{if(menuId&&!e.target.closest('.nact')){menuId=null;renderLog()}});
 $('#logIn').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.id==='beginBtn')return begin();
@@ -769,10 +955,19 @@ $('#logIn').addEventListener('click',e=>{
   if(b.id==='zSetup')return showTab('setup',true);
   if(b.id==='errRetry'){errBox=null;const s=cur();if(!s.msgs.length&&!s.started)return begin();renderLog();return askNarrator()}
   if(b.dataset.edit)return startEdit();
+  if(b.dataset.menu){menuId=menuId===b.dataset.menu?null:b.dataset.menu;renderLog();return}
+  if(b.dataset.nedit){if(busy)return;menuId=null;narEditId=b.dataset.nedit;editingId=null;renderLog();const nb=$('#narBox');nb.focus();nb.scrollIntoView({block:'center'});return}
+  if(b.hasAttribute('data-nsave'))return saveNarEdit();
+  if(b.hasAttribute('data-ncancel')){narEditId=null;renderLog();return}
+  if(b.dataset.branch)return branchFrom(b.dataset.branch);
+  if(b.dataset.ncopy){const m=cur().msgs.find(x=>x.id===b.dataset.ncopy);menuId=null;renderLog();
+    navigator.clipboard?.writeText(m.text.replace(TAG,'').replace(/[ \t]{2,}/g,' ').trim()).then(()=>toast('Copied.'),()=>toast("Couldn't copy here."));return}
   if(b.dataset.esave!=null)return saveEdit(b.dataset.esave==='1');
   if(b.hasAttribute('data-ecancel')){editingId=null;renderLog()}
 });
-$('#logIn').addEventListener('keydown',e=>{if(e.target.id!=='editBox')return;
+$('#logIn').addEventListener('keydown',e=>{
+  if(e.target.id==='narBox'){if(e.key==='Escape'){e.preventDefault();narEditId=null;renderLog()}else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();saveNarEdit()}return}
+  if(e.target.id!=='editBox')return;
   if(e.key==='Escape'){e.preventDefault();editingId=null;renderLog();say.focus()}
   else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();saveEdit(true)}});
 const say=$('#say');
@@ -790,6 +985,73 @@ function setOOC(on){$('#oocBtn').setAttribute('aria-pressed',String(on));say.pla
 setOOC(false);
 $('#oocBtn').onclick=()=>{setOOC($('#oocBtn').getAttribute('aria-pressed')!=='true');say.focus()};
 
+/* ---------- search the story ---------- */
+let findOpen=false,hits=[],hitI=-1,findT;
+function clearHits(){const root=$('#logIn');root.querySelectorAll('mark.hit').forEach(m=>m.replaceWith(document.createTextNode(m.textContent)));root.normalize();hits=[]}
+function markHits(jump){
+  clearHits();const q=$('#fq').value.trim(),root=$('#logIn');
+  if(q.length<2){$('#fCount').textContent=q?'Keep typing…':'';hitI=-1;syncFindBtns();return}
+  const ql=q.toLowerCase(),nodes=[];
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('button,textarea,.fx,.menu,.hint,.elab')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  while(w.nextNode())nodes.push(w.currentNode);
+  for(const n of nodes){const t=n.nodeValue,tl=t.toLowerCase();let i=tl.indexOf(ql);if(i<0)continue;
+    const fr=document.createDocumentFragment();let last=0;
+    while(i>=0){fr.append(t.slice(last,i));const mk=document.createElement('mark');mk.className='hit';mk.textContent=t.slice(i,i+q.length);fr.append(mk);hits.push(mk);last=i+q.length;i=tl.indexOf(ql,last)}
+    fr.append(t.slice(last));n.replaceWith(fr)}
+  if(!hits.length){hitI=-1;$('#fCount').textContent='No matches';syncFindBtns();return}
+  hitI=jump||hitI<0?hits.length-1:Math.min(hitI,hits.length-1);   // start at the most recent match
+  showHit(jump);
+}
+function showHit(scroll){
+  hits.forEach((h,i)=>h.classList.toggle('cur',i===hitI));
+  if(scroll&&hits[hitI])hits[hitI].scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  $('#fCount').textContent=`${hitI+1} of ${hits.length}`;syncFindBtns();
+}
+function syncFindBtns(){$('#fPrev').disabled=hitI<=0;$('#fNext').disabled=hitI<0||hitI>=hits.length-1}
+function stepHit(d){if(!hits.length)return;hitI=Math.max(0,Math.min(hits.length-1,hitI+d));showHit(true)}
+function openFind(){findOpen=true;$('#findBar').hidden=false;$('#findBtn').setAttribute('aria-pressed','true');const q=$('#fq');q.focus();q.select();if(q.value.trim())markHits(true)}
+function closeFind(){findOpen=false;clearHits();hitI=-1;$('#findBar').hidden=true;$('#findBtn').setAttribute('aria-pressed','false')}
+$('#findBtn').onclick=()=>findOpen?closeFind():openFind();
+$('#fClose').onclick=closeFind;
+$('#fPrev').onclick=()=>stepHit(-1);
+$('#fNext').onclick=()=>stepHit(1);
+$('#fq').addEventListener('input',()=>{clearTimeout(findT);findT=setTimeout(()=>markHits(true),150)});
+$('#fq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();stepHit(e.shiftKey?1:-1)}else if(e.key==='Escape'){e.preventDefault();closeFind();say.focus()}});
+
+/* ---------- Suggested ---------- */
+let sugList=[];
+function renderSugs(){
+  const box=$('#sugs');
+  if(!sugList.length){box.hidden=true;box.innerHTML='';return}
+  box.hidden=false;
+  box.innerHTML=`<span class="sl">Suggested</span>${sugList.map((t,i)=>`<button class="sug" data-i="${i}">${esc(t)}</button>`).join('')}<button class="sx" aria-label="Hide suggestions">✕</button>`;
+}
+async function suggest(){
+  const s=cur();if(busy||!s.started)return;
+  const box=$('#sugs');box.hidden=false;box.innerHTML='<span class="hint">Thinking of ideas…</span>';
+  const messages=buildMessages(s),last=messages[messages.length-1];
+  const ask='(OOC) Pause the story for a moment. Suggest three different things I could do or say next that fit the scene and my character: for example one bold, one careful and one unexpected. Write each as a short first-person action or line, under 15 words. Reply with exactly three lines, each starting with "- ", and nothing else. Do not continue the story and do not use any [[tags]].';
+  if(last.content===CONTINUE)last.content=ask;else last.content+='\n\n'+ask;
+  setBusy(true);ctrl=new AbortController();
+  try{
+    const text=await callLLM({system:systemPrompt(s),messages,signal:ctrl.signal,maxTokens:300,track:{story:s,kind:'suggest'}});
+    sugList=text.replace(TAG,'').split('\n').map(l=>l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').replace(/\*\*/g,'').trim()).filter(l=>l&&!/^\(?ooc\b/i.test(l)&&!/^here (are|is)\b/i.test(l)).slice(0,3);
+    if(sugList.length)renderSugs();else box.innerHTML='<span class="hint">No ideas came back. Try again.</span>';
+  }catch(e){if(e.name==='AbortError'){sugList=[];renderSugs()}else box.innerHTML=`<span class="hint" style="color:var(--red)">${esc(e.message)}</span>`}
+  setBusy(false);updateBar();
+}
+$('#sugBtn').onclick=suggest;
+$('#sugs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.classList.contains('sx')){sugList=[];renderSugs();return}
+  const t=sugList[+b.dataset.i];if(t==null)return;say.value=t;autosize();sugList=[];renderSugs();say.focus();say.setSelectionRange(t.length,t.length)});
+
+/* ---------- story text size ---------- */
+function applyCS(){const r=document.documentElement;if(ui.cs)r.style.setProperty('--cs',String(ui.cs/100));else r.style.removeProperty('--cs');for(const E of Object.values(ENT))fitIn($(E.pane))}
+function fillSize(){const v=ui.cs||Math.round(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cs'))*100);$('#cSize').value=v;$('#cSizeV').textContent=`${v}%${ui.cs?'':' (default for this screen)'}`}
+$('#cSize').addEventListener('input',e=>{ui.cs=+e.target.value;LS.set('wayfarer.ui',ui);applyCS();fillSize()});
+$('#cSizeReset').onclick=()=>{delete ui.cs;LS.set('wayfarer.ui',ui);applyCS();fillSize()};
+applyCS();
+
 /* ---------- settings dialog ---------- */
 $('#cProv').innerHTML=Object.entries(PRESETS).map(([k,p])=>`<option value="${k}">${esc(p.label)}</option>`).join('');
 function fillSettings(){
@@ -800,7 +1062,7 @@ function fillSettings(){
   $('#modelList').innerHTML=P.models.map(m=>`<option value="${esc(m)}">`).join('');
   $('#cNote').textContent=P.note;fillPrice();$('#cKey').placeholder=P.key?'Paste your key':'Usually not needed for local servers';
 }
-function openSettings(){fillSettings();$('#tOut').textContent='';$('#setDlg').showModal()}
+function openSettings(){fillSettings();fillSize();$('#tOut').textContent='';$('#setDlg').showModal()}
 $('#setBtn').onclick=openSettings;
 $('#cProv').onchange=e=>{const p=PRESETS[e.target.value];settings.provider=e.target.value;settings.base=p.base;settings.model=p.model;saveSettings();fillSettings()};
 for(const [id,k,num] of [['#cBase','base'],['#cModel','model'],['#cTemp','temp',1],['#cMax','maxTokens',1],['#cAuto','autoSum',1],['#cKeep','keep',1]])
@@ -834,25 +1096,24 @@ const when=t=>new Date(t).toLocaleString([], {month:'short',day:'numeric',hour:'
 function renderStoryList(){
   const list=Object.values(db.stories).sort((a,b)=>b.updated-a.updated);
   $('#stList').innerHTML=list.map(s=>`<li class="${s.id===db.current?'on':''}"><span class="nm">${esc(s.name)}${unsynced(s)&&replies(s)?'<span class="unsync" title="Changed on this device since it was last exported or imported">Not exported</span>':''}<small>${esc(s.char.name||'Unnamed character')} · ${esc(s.genre||'Any genre')} · ${replies(s)} repl${replies(s)===1?'y':'ies'} · ${when(s.updated)}</small></span>
-    ${s.id===db.current?'<span class="hint">Playing</span>':`<button data-open="${esc(s.id)}">Open</button>`}<button data-exp="${esc(s.id)}">Export</button><button data-dup="${esc(s.id)}">Copy</button><button data-del="${esc(s.id)}">Delete</button></li>`).join('');
+    ${s.id===db.current?'<span class="hint">Playing</span>':`<button data-open="${esc(s.id)}">Open</button>`}<button data-exp="${esc(s.id)}">Export</button><button data-book="${esc(s.id)}"${replies(s)?'':' disabled'}>Book</button><button data-dup="${esc(s.id)}">Copy</button><button data-del="${esc(s.id)}">Delete</button></li>`).join('');
   syncDot();
 }
 function syncDot(){$('#storiesBtn').classList.toggle('dot',Object.values(db.stories).some(s=>unsynced(s)&&replies(s)))}
-function switchTo(id){if(busy)ctrl?.abort();editingId=null;db.current=id;errBox=null;save(false);renderAll()}
+function switchTo(id){if(busy)ctrl?.abort();editingId=null;narEditId=null;menuId=null;sugList=[];renderSugs();if(findOpen)closeFind();db.current=id;errBox=null;save(false);renderAll()}
 // local date and 24-hour time, e.g. 2026-12-20 09-22 (no colons: Windows and iOS Files don't allow them in file names)
 const stamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}-${z(d.getMinutes())}`};
 const safeName=n=>n.replace(/[^\p{L}\p{N} _.-]+/gu,'').replace(/\s+/g,' ').trim()||'story';
-async function deliver(name,data){
-  const blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
+async function deliver(name,blob){
   // on phones and tablets, offer the share sheet (Save to Files, AirDrop, email…)
-  try{const f=new File([blob],name,{type:'application/json'});
+  try{const f=new File([blob],name,{type:blob.type});
     if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f],title:name});return true}}
   catch(e){if(e.name==='AbortError')return false}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return true;
 }
 async function exportStories(list,name){
   const strip=st=>{const c=JSON.parse(JSON.stringify(st));delete c.syncAt;return c};
-  const ok=await deliver(name,{app:'wayfarer',version:VERSION,exported:Date.now(),stories:list.map(strip)});
+  const ok=await deliver(name,new Blob([JSON.stringify({app:'wayfarer',version:VERSION,exported:Date.now(),stories:list.map(strip)},null,1)],{type:'application/json'}));
   if(ok){for(const st of list)st.syncAt=st.updated;LS.set('wayfarer.db',db);renderStoryList();$('#impStat').textContent=`Exported ${list.length===1?'“'+list[0].name+'”':list.length+' stories'}.`}
 }
 function askConflict(local,inc){
@@ -894,6 +1155,7 @@ $('#expAll').onclick=()=>{const list=Object.values(db.stories).filter(st=>!prist
 $('#stList').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.open){switchTo(d.open);$('#storiesDlg').close()}
+  else if(d.book)openBook(d.book);
   else if(d.exp){const st=db.stories[d.exp];exportStories([st],`${safeName(st.name)} ${stamp()}.json`)}
   else if(d.dup){const st=JSON.parse(JSON.stringify(db.stories[d.dup]));st.id=uid();st.name+=' (copy)';st.updated=Date.now();st.syncAt=0;db.stories[st.id]=st;LS.set('wayfarer.db',db);renderStoryList()}
   else if(d.del){
@@ -920,8 +1182,55 @@ $('#impFile').onchange=async e=>{
   renderAll();renderStoryList();
 };
 
+/* ---------- export as a book ---------- */
+function bookHTML(s,opt){
+  const ch=s.char,who=esc(ch.name||'You'),clean=t=>t.replace(TAG,'').replace(/[ \t]{2,}/g,' ').replace(/ +([.,;:!?])/g,'$1').trim();
+  const body=s.msgs.filter(m=>m.text&&(m.kind==='dm'||(opt.mine&&m.kind==='player'))).map(m=>m.kind==='dm'?`<div class="n">${md(esc(clean(m.text)))}</div>`:`<p class="pc"><span>${who}</span>${esc(m.text).replace(/\n/g,'<br>')}</p>`).join('\n');
+  const list=(title,arr,f)=>arr.length?`<section class="ap"><h2>${title}</h2><dl>${arr.map(f).join('')}</dl></section>`:'';
+  const named=k=>s[k].filter(e=>e.name.trim()).sort((a,b)=>(a.met||0)-(b.met||0));
+  const intro=[ch.appearance,ch.background].filter(x=>x&&x.trim()).map(x=>`<p>${esc(x.trim())}</p>`).join('');
+  const d=new Date().toLocaleDateString([], {year:'numeric',month:'long',day:'numeric'});
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(s.name)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}body{margin:0;background:#f4f1ea;color:#1d1b17;font:19px/1.7 'Spectral',Georgia,serif}
+main{max-width:680px;margin:0 auto;padding:clamp(24px,6vw,72px) clamp(18px,5vw,40px) 80px}
+header{text-align:center;padding:8vh 0 7vh;border-bottom:1px solid #cfc6b4;margin-bottom:6vh}
+h1{font:700 clamp(36px,7vw,58px)/1.05 'Cinzel',Georgia,serif;margin:0 0 14px}
+.sub{color:#6b6252;font-style:italic;margin:0}.star{margin-top:28px;font:600 15px/1.4 'Cinzel',Georgia,serif;letter-spacing:.04em}
+.intro{color:#4a443a;font-size:17px;max-width:520px;margin:10px auto 0}
+.n p{margin:0 0 1em;text-indent:1.4em}.n p:first-child{text-indent:0}.n strong{font-weight:600}
+.n ul{margin:0 0 1em}
+.pc{margin:1.4em 0;padding:.2em 0 .2em 1em;border-left:2px solid #b8893a;color:#3b352c;font-style:italic}
+.pc span{display:block;font:600 12.5px/1.6 'Cinzel',Georgia,serif;font-style:normal;color:#8a6420;letter-spacing:.05em}
+.ap{margin-top:9vh;padding-top:5vh;border-top:1px solid #cfc6b4;page-break-before:always}
+.ap h2{font:700 24px 'Cinzel',Georgia,serif;margin:0 0 18px}
+dl{margin:0}dt{font-weight:600;margin-top:14px}dd{margin:2px 0 0;color:#4a443a;font-size:17px}dd i{color:#6b6252}
+footer{margin-top:9vh;text-align:center;color:#8b8272;font-size:14px}
+@media print{body{background:#fff;font-size:12pt}main{max-width:none;padding:0}header{padding:20vh 0 10vh;page-break-after:always;border:0}.pc,.n p{break-inside:avoid-page}}
+</style></head><body><main>
+<header><h1>${esc(s.name)}</h1><p class="sub">${esc([s.genre,s.tone].filter(Boolean).join(' · ')||'A Wayfarer story')}</p>
+${ch.name?`<p class="star">Starring ${who}</p>`:''}${opt.cast&&intro?`<div class="intro">${intro}</div>`:''}</header>
+${body||'<p>This story has no chapters yet.</p>'}
+${opt.cast?list('The people',on(s,'npcs')?named('npcs'):[],e=>`<dt>${esc(e.name)}</dt><dd>${esc(e.desc)}${e.rel?.trim()?`<br><i>${esc(e.rel.trim())}</i>`:''}</dd>`)+
+  list('The places',on(s,'places')?named('places'):[],e=>`<dt>${esc(e.name)}</dt><dd>${esc(e.desc)}</dd>`)+
+  list('Threads',on(s,'threads')?named('threads'):[],e=>`<dt>${esc(e.name)}${e.status==='resolved'?' (resolved)':''}</dt><dd>${esc(e.desc)}</dd>`):''}
+<footer>Written with Wayfarer · ${esc(d)}</footer>
+</main>${opt.print?'<script>addEventListener("load",()=>setTimeout(()=>print(),400))<\/script>':''}</body></html>`;
+}
+let bookId=null;
+function openBook(id){bookId=id;const s=db.stories[id];$('#bkTitle').textContent=`“${s.name}” as a book`;$('#bkStat').textContent='';$('#bookDlg').showModal()}
+$('#bkClose').onclick=()=>$('#bookDlg').close();
+$('#bkSave').onclick=async()=>{const s=db.stories[bookId];const html=bookHTML(s,{mine:$('#bkMine').checked,cast:$('#bkCast').checked});
+  const ok=await deliver(`${safeName(s.name)} ${stamp()}.html`,new Blob([html],{type:'text/html'}));if(ok)$('#bkStat').textContent='Saved. Open the file in any browser to read it.'};
+$('#bkPrint').onclick=()=>{const s=db.stories[bookId];const html=bookHTML(s,{mine:$('#bkMine').checked,cast:$('#bkCast').checked,print:true});
+  const url=URL.createObjectURL(new Blob([html],{type:'text/html'}));const w=window.open(url,'_blank');
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  $('#bkStat').textContent=w?'Opened in a new tab. Choose "Save as PDF" in the print window to keep a PDF.':'Your browser blocked the new tab, so use "Save the book" instead.'};
+
 /* ---------- usage display ---------- */
-const KIND={story:'Story replies',journal:'Journal updates',scan:'Character and place scans'};
+const KIND={story:'Story replies',journal:'Journal updates',scan:'Character, place and thread scans',suggest:'Suggestions'};
 function renderUsagePill(){
   const s=cur(),t=totals(s.usage);
   $('#uTok').textContent=fmtTok(t.i+t.o)+' tokens';
