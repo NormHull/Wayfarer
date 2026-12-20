@@ -36,6 +36,7 @@ textarea{resize:vertical}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 h2,h3{font-family:var(--disp);font-weight:700;margin:0;letter-spacing:.02em}
+@media(max-width:600px){:root{--cs:1.05}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -47,24 +48,36 @@ h2,h3{font-family:var(--disp);font-weight:700;margin:0;letter-spacing:.02em}
 #top h1{font:700 21px/1 var(--disp);margin:0;white-space:nowrap}
 #top h1 small{font:500 11px var(--sans);color:var(--mute);margin-left:6px;letter-spacing:0}
 #storyName{color:var(--mute);font-family:var(--serif);font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
-#top button{min-height:38px;padding:6px 12px}
+#top button{min-height:38px;padding:6px 12px;flex:none;white-space:nowrap}
+#top .ico{display:none;width:20px;height:20px}
 #panelBtn{display:inline-flex;align-items:center;gap:6px}
 #panelBtn svg{width:18px;height:18px;flex:none}
 body.collapsed #app{grid-template-columns:minmax(0,1fr) 0}
 body.collapsed #side{display:none}
 #usageBtn{display:flex;gap:8px;align-items:baseline;font-size:13px;color:var(--mute);background:transparent;white-space:nowrap}
 #uCost{font:700 14px var(--sans);color:var(--ink)}
-@media(max-width:600px){#uTok{display:none}}
+@media(max-width:600px){
+  #uTok{display:none}
+  #top{gap:6px;padding:8px 10px}
+  #top .mark{width:30px;height:30px}
+  #top button{padding:6px 10px;font-size:14px;min-height:40px}
+  #top .lbl,#pbLabel{display:none}
+  #top .ico{display:block}
+  #panelBtn svg{width:20px;height:20px}
+  #storyName{display:none}
+  #usageBtn{margin-left:auto;padding:6px 10px;align-items:center}
+  #uCost{font-size:13.5px}
+}
 #app{display:grid;grid-template-columns:minmax(0,1fr) 390px;height:calc(100% - 60px)}
 @media(max-width:900px){#app,body.collapsed #app{grid-template-columns:minmax(0,1fr)}body.collapsed #side{display:flex}#side{position:fixed;inset:60px 0 0 auto;width:min(430px,100%);z-index:5;transform:translateX(102%);transition:transform .2s;box-shadow:-10px 0 30px #0006}#side.open{transform:none}#top h1{display:none}}
 </style>
 <header id="top">
   <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/><path d="M20 5.5 23.6 20 20 34.5 16.4 20Z" fill="currentColor"/><path d="M5.5 20 20 16.4 34.5 20 20 23.6Z" fill="currentColor" opacity=".45"/><circle cx="20" cy="20" r="2" fill="var(--panel)"/></svg>
-  <h1>Wayfarer<small>v2.4</small></h1>
+  <h1>Wayfarer<small>v2.4.1</small></h1>
   <span id="storyName"></span>
   <button id="usageBtn" title="Tokens and cost for this story"><span id="uTok"></span><span id="uCost"></span></button>
   <button id="storiesBtn">Stories</button>
-  <button id="setBtn">Settings</button>
+  <button id="setBtn" aria-label="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4.9a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.4A7.5 7.5 0 0 0 7 6.4l-2.4-.9-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-.9a7.5 7.5 0 0 0 2.6 1.5l.4 2.4h4l.4-2.4a7.5 7.5 0 0 0 2.6-1.5l2.4.9 2-3.4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span class="lbl">Settings</span></button>
   <button id="panelBtn" aria-controls="side" aria-expanded="true" title="Show or hide the side panel (Ctrl+.)"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.5 3v14" stroke="currentColor" stroke-width="1.6"/><path id="pbFill" d="M12.5 4.6h3.4a1 1 0 0 1 1 1v8.8a1 1 0 0 1-1 1h-3.4z" fill="currentColor" opacity=".35"/></svg><span id="pbLabel">Hide panel</span></button>
 </header>
 
@@ -281,7 +294,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
 
 <script>
 {
-const VERSION='2.4';
+const VERSION='2.4.1';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
@@ -736,6 +749,7 @@ function setPanel(open){
 function syncPanelBtn(){const o=panelOpen();$('#panelBtn').setAttribute('aria-expanded',String(o));$('#pbLabel').textContent=narrow.matches?(o?'Close notes':'Notes'):(o?'Hide panel':'Show panel');$('#pbFill').style.opacity=o?.35:0}
 document.body.classList.toggle('collapsed',!!ui.collapsed);
 narrow.addEventListener('change',syncPanelBtn);
+matchMedia('(max-width:600px)').addEventListener('change',()=>renderUsagePill());
 $('#panelBtn').onclick=()=>setPanel(!panelOpen());
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='.'){e.preventDefault();setPanel(!panelOpen())}});
 $('#tabs').addEventListener('click',e=>{const t=e.target.closest('button')?.dataset.t;if(t)showTab(t)});
@@ -766,7 +780,9 @@ $('#stopBtn').onclick=()=>ctrl&&ctrl.abort();
 $('#contBtn').onclick=()=>askNarrator();
 $('#retryBtn').onclick=retry;
 $('#undoBtn').onclick=undo;
-function setOOC(on){$('#oocBtn').setAttribute('aria-pressed',String(on));say.placeholder=on?'Ask the Narrator something out of character…':'What do you do?  (↑ edits your last message)'}
+const touch=matchMedia('(pointer:coarse)');
+function setOOC(on){$('#oocBtn').setAttribute('aria-pressed',String(on));say.placeholder=on?(touch.matches?'Ask the Narrator, out of character…':'Ask the Narrator something out of character…'):(touch.matches?'What do you do?':'What do you do?  (↑ edits your last message)')}
+setOOC(false);
 $('#oocBtn').onclick=()=>{setOOC($('#oocBtn').getAttribute('aria-pressed')!=='true');say.focus()};
 
 /* ---------- settings dialog ---------- */
@@ -903,7 +919,9 @@ const KIND={story:'Story replies',journal:'Journal updates',scan:'Character and 
 function renderUsagePill(){
   const s=cur(),t=totals(s.usage);
   $('#uTok').textContent=fmtTok(t.i+t.o)+' tokens';
-  $('#uCost').textContent=t.n?(t.unknown===t.n?'cost unknown':fmtUSD(t.cost)+(t.unknown?'+':'')):'$0.00';
+  const small=matchMedia('(max-width:600px)').matches;
+  $('#uCost').textContent=t.n?(t.unknown===t.n?(small?'$ ?':'cost unknown'):fmtUSD(t.cost)+(t.unknown?'+':'')):'$0.00';
+  $('#usageBtn').title=t.n&&t.unknown===t.n?'Cost unknown: add this model\'s price in Settings':'Tokens and cost for this story';
 }
 function renderUsage(){
   const s=cur(),all=s.usage,t=totals(all);
