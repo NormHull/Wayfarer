@@ -1,10 +1,16 @@
-# Wayfarer v2.7.2
+# Wayfarer v2.8
 
 Open-world interactive storytelling with an AI Narrator. Everything runs in your
 browser: stories are saved on each device, and messages go straight from your
 browser to the AI provider you choose. There is no server and no database.
 
-## What's new in v2.7.2
+## What's new in v2.8
+
+- **Reply length as a number:** in each story's Setup tab, type the most words
+  the Narrator may use per reply, from 15 to 250. Existing stories carry over
+  (Short 70, Medium 150, Long 250).
+
+## New in v2.7.2
 
 - **Reload Wayfarer button** in Settings: saves everything, checks for a newer
   version and restarts. Useful in the home-screen app, which has no reload

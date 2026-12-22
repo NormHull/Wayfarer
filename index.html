@@ -74,7 +74,7 @@ body.collapsed #side{display:none}
 </style>
 <header id="top">
   <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/><path d="M20 5.5 23.6 20 20 34.5 16.4 20Z" fill="currentColor"/><path d="M5.5 20 20 16.4 34.5 20 20 23.6Z" fill="currentColor" opacity=".45"/><circle cx="20" cy="20" r="2" fill="var(--panel)"/></svg>
-  <h1>Wayfarer<small>v2.7.2</small></h1>
+  <h1>Wayfarer<small>v2.8</small></h1>
   <span id="storyName"></span>
   <button id="usageBtn" title="Tokens and cost for this story"><span id="uTok"></span><span id="uCost"></span></button>
   <button id="findBtn" aria-pressed="false" aria-label="Search the story" title="Search the story"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="lbl">Search</span></button>
@@ -243,8 +243,8 @@ mark.hit.cur{background:var(--gold);color:light-dark(#fff,#1a1305);box-shadow:0 
       <div><label for="sTone">Tone</label><input id="sTone" list="toneList" placeholder="Pick or type"></div>
     </div>
     <datalist id="genreList"></datalist><datalist id="toneList"></datalist>
-    <label for="sLen">Narrator reply length</label>
-    <select id="sLen"><option value="short">Short (50–70 words)</option><option value="medium">Medium (100–150 words)</option><option value="long">Long (150–250 words)</option></select>
+    <label for="sWords">Narrator reply length: most words per reply</label>
+    <div class="addrow" style="align-items:center;flex-wrap:wrap"><input id="sWords" type="number" inputmode="numeric" min="15" max="250" step="1" style="width:110px" aria-describedby="sWordsHint"><span class="hint" id="sWordsHint" aria-live="polite">From 15 to 250 words.</span></div>
     <label for="sPremise">Premise and world</label>
     <textarea id="sPremise" rows="6" placeholder="Leave blank and the Narrator invents one. Or: a rain-soaked port city on the edge of an empire, where you've just arrived with no money and a letter you can't read…"></textarea>
     <label for="sPrefs">Preferences and limits</label>
@@ -361,7 +361,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
 
 <script>
 {
-const VERSION='2.7.2';
+const VERSION='2.8';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
@@ -386,11 +386,13 @@ const saveSettings=()=>{LS.set('wayfarer.settings',settings);try{sessionStorage.
 const GENRES=['Fantasy','Science fiction','Modern day','Noir mystery','Post-apocalyptic','Historical','Horror','Cyberpunk','Western','Slice of life','Mythic folklore'];
 const TONES=['Grounded and realistic','Lighthearted','Dark and gritty','Tense and suspenseful','Whimsical','Epic','Cozy','Romantic','Melancholy'];
 const newChar=()=>({name:'',appearance:'',personality:'',background:'',goals:'',notes:'',inv:[],money:0,currency:'coins'});
-const newStory=(name='New story')=>({id:uid(),v:2,name,created:Date.now(),updated:Date.now(),genre:'Fantasy',tone:TONES[0],length:'medium',premise:'',prefs:'',char:newChar(),npcs:[],places:[],threads:[],track:{npcs:true,places:true,threads:true},msgs:[],summary:'',sumUpTo:0,started:false,usage:[]});
+// the Narrator's reply limit is always between 15 and 250 words
+const WMIN=15,WMAX=250,clampWords=n=>Math.min(WMAX,Math.max(WMIN,Math.round(+n)||150));
+const newStory=(name='New story')=>({id:uid(),v:2,name,created:Date.now(),updated:Date.now(),genre:'Fantasy',tone:TONES[0],maxWords:150,premise:'',prefs:'',char:newChar(),npcs:[],places:[],threads:[],track:{npcs:true,places:true,threads:true},msgs:[],summary:'',sumUpTo:0,started:false,usage:[]});
 let db=LS.get('wayfarer.db',null);
 if(!db||!db.stories||!Object.keys(db.stories).length){const s=newStory('First story');db={stories:{[s.id]:s},current:s.id}}
 if(!db.stories[db.current])db.current=Object.keys(db.stories)[0];
-const norm=s=>{const b=newStory();for(const k in b)if(s[k]==null)s[k]=b[k];s.char={...newChar(),...s.char};if(!Array.isArray(s.usage))s.usage=[];if(!Array.isArray(s.char.inv))s.char.inv=[];return s};
+const norm=s=>{if(s.maxWords==null)s.maxWords=({short:70,medium:150,long:250})[s.length]||150;delete s.length;s.maxWords=clampWords(s.maxWords);const b=newStory();for(const k in b)if(s[k]==null)s[k]=b[k];s.char={...newChar(),...s.char};if(!Array.isArray(s.usage))s.usage=[];if(!Array.isArray(s.char.inv))s.char.inv=[];return s};
 Object.values(db.stories).forEach(norm);
 const cur=()=>db.stories[db.current];
 let saveT;const save=(touch=true)=>{if(touch)cur().updated=Date.now();clearTimeout(saveT);saveT=setTimeout(()=>{LS.set('wayfarer.db',db);if(typeof syncDot==='function')syncDot()},250)};
@@ -475,7 +477,7 @@ function revertFx(s,msg){
 
 /* ---------- prompt ---------- */
 function systemPrompt(s){
-  const ch=s.char,len={short:'50 to 70 words',medium:'100 to 150 words',long:'150 to 250 words'}[s.length]||'100 to 150 words';
+  const ch=s.char,maxW=clampWords(s.maxWords);
   const notes=e=>e.notes?.trim()?` (player's notes: ${e.notes.trim()})`:'';
   const people=s.npcs.filter(e=>e.name.trim()).map(e=>`- ${e.name}: ${e.desc||'no description yet'}${e.rel?.trim()?` How they feel about you: ${e.rel.trim()}.`:''}${notes(e)}`).join('\n')||'None yet.';
   const places=s.places.filter(e=>e.name.trim()).map(e=>`- ${e.name}: ${e.desc}${notes(e)}`).join('\n')||'None yet.';
@@ -525,7 +527,7 @@ ${done.length?`\nRecently resolved:\n${done.map(e=>`- ${e.name}: ${e.desc}`).joi
 ${s.summary.trim()||'The story is just beginning.'}
 
 ## How to narrate
-- Write in second person, present tense ("you step into the rain"). Keep every reply to ${len}; this is a firm limit (tags don't count toward it).
+- Write in second person, present tense ("you step into the rain"). Keep every reply to ${maxW} words or fewer; this is a firm limit, so never go over it (tags don't count toward it).
 - This is freeform role-play: there are no dice, stats or game rules. Decide what happens from what is plausible for this character, their skills, background and belongings, and the situation. Actions can succeed, partly succeed or fail, and choices have lasting consequences.
 - Follow the one rule above at all times: describe only what ${pc} perceives and the world's response, and stop where the player can act. Don't end every reply with "What do you do?" and don't list options unless asked.
 - The world is open. The player can go anywhere and pursue anything; don't railroad them toward a plot. Offer hooks, rumors and opportunities, and let the world move on its own: people have their own goals, time passes, and events happen off-screen.
@@ -923,9 +925,17 @@ $('#jText').addEventListener('input',e=>{cur().summary=e.target.value;save()});
 $('#jSum').onclick=()=>summarize(false);
 $('#genreList').innerHTML=GENRES.map(g=>`<option value="${esc(g)}">`).join('');
 $('#toneList').innerHTML=TONES.map(g=>`<option value="${esc(g)}">`).join('');
-function renderSetup(){const s=cur();for(const k in ENT)$('#trk-'+k).checked=on(s,k);$('#sName').value=s.name;$('#sGenre').value=s.genre;$('#sTone').value=s.tone;$('#sLen').value=s.length;$('#sPremise').value=s.premise;$('#sPrefs').value=s.prefs}
-for(const [id,k] of [['#sName','name'],['#sGenre','genre'],['#sTone','tone'],['#sLen','length'],['#sPremise','premise'],['#sPrefs','prefs']])$(id).addEventListener('input',e=>{cur()[k]=e.target.value;save();if(k==='name'){updateTitle();if(!cur().msgs.length)renderLog()}});
+function renderSetup(){const s=cur();for(const k in ENT)$('#trk-'+k).checked=on(s,k);$('#sName').value=s.name;$('#sGenre').value=s.genre;$('#sTone').value=s.tone;$('#sWords').value=clampWords(s.maxWords);$('#sWordsHint').textContent='From 15 to 250 words.';$('#sWordsHint').style.color='';$('#sPremise').value=s.premise;$('#sPrefs').value=s.prefs}
+for(const [id,k] of [['#sName','name'],['#sGenre','genre'],['#sTone','tone'],['#sPremise','premise'],['#sPrefs','prefs']])$(id).addEventListener('input',e=>{cur()[k]=e.target.value;save();if(k==='name'){updateTitle();if(!cur().msgs.length)renderLog()}});
 for(const k of Object.keys(ENT))$('#trk-'+k).addEventListener('change',e=>{const s=cur();s.track={...(s.track||{}),[k]:e.target.checked};save();renderEnt(k);renderLog()});
+{const w=$('#sWords'),hint=$('#sWordsHint');
+  const okNum=v=>/^\d+$/.test(v)&&+v>=WMIN&&+v<=WMAX;
+  w.addEventListener('input',()=>{const v=w.value.trim();
+    if(okNum(v)){cur().maxWords=+v;save();hint.textContent='From 15 to 250 words.';hint.style.color=''}
+    else{hint.textContent=v===''?'Enter a number from 15 to 250.':+v>WMAX?'250 is the most allowed.':+v<WMIN?'15 is the least allowed.':'Use a whole number from 15 to 250.';hint.style.color='var(--red)'}});
+  w.addEventListener('change',()=>{const raw=w.value.trim(),n=raw===''?clampWords(cur().maxWords):clampWords(raw);
+    const fixed=raw!==String(n);w.value=n;cur().maxWords=n;save();
+    hint.textContent=fixed&&raw!==''?`Set to ${n}, ${n===WMAX?'the most allowed':n===WMIN?'the least allowed':'the nearest whole number'}.`:'From 15 to 250 words.';hint.style.color=''});}
 function updateTitle(){const s=cur();$('#storyName').textContent=`${s.name}${s.char.name?' · '+s.char.name:''}`}
 
 /* ---------- tabs ---------- */
