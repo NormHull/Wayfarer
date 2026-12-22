@@ -74,7 +74,7 @@ body.collapsed #side{display:none}
 </style>
 <header id="top">
   <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/><path d="M20 5.5 23.6 20 20 34.5 16.4 20Z" fill="currentColor"/><path d="M5.5 20 20 16.4 34.5 20 20 23.6Z" fill="currentColor" opacity=".45"/><circle cx="20" cy="20" r="2" fill="var(--panel)"/></svg>
-  <h1>Wayfarer<small>v2.8</small></h1>
+  <h1>Wayfarer<small>v2.8.1</small></h1>
   <span id="storyName"></span>
   <button id="usageBtn" title="Tokens and cost for this story"><span id="uTok"></span><span id="uCost"></span></button>
   <button id="findBtn" aria-pressed="false" aria-label="Search the story" title="Search the story"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="lbl">Search</span></button>
@@ -113,6 +113,7 @@ mark.hit.cur{background:var(--gold);color:light-dark(#fff,#1a1305);box-shadow:0 
 .editing .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
 .nar .edited{display:block;margin-top:-.5em}
 .nact{position:relative;display:flex;justify-content:flex-end;margin-top:-6px}
+.nact{align-items:center;gap:8px}.nact .over{font:500 12px var(--sans);color:var(--mute)}
 .nact .dots{min-height:30px;padding:0 10px;border:0;background:transparent;color:var(--mute);font-size:14px;letter-spacing:1px;opacity:.55}
 .nar:hover .dots,.dots[aria-expanded=true],.dots:focus-visible{opacity:1}
 @media(pointer:coarse){.nact .dots{opacity:.8;min-height:36px}}
@@ -361,7 +362,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
 
 <script>
 {
-const VERSION='2.8';
+const VERSION='2.8.1';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
@@ -487,7 +488,7 @@ function systemPrompt(s){
   return `You are the Narrator of an open-world interactive story. One player plays a single character; you voice everything else: the world, its people, and what happens.
 
 ## The one rule you must never break: ${pc} belongs to the player
-${PC} is controlled by the player and only the player. You never speak, act, decide, think or feel for ${pc}: not even a little, not even a small gesture, and not even to keep the story moving. This rule outranks every other instruction here, including reply length and pacing.
+${PC} is controlled by the player and only the player. You never speak, act, decide, think or feel for ${pc}: not even a little, not even a small gesture, and not even to keep the story moving. This rule outranks every other instruction here except the word limit below, and the two never conflict: stopping early keeps replies short.
 
 Never write any of these for ${pc}:
 - Words in their voice, quoted or reported: "you say…", "you tell her…", "you ask…", "you agree", "you thank him", "you laugh and reply".
@@ -503,6 +504,10 @@ What you may do: carry out exactly what the player wrote and nothing more; descr
 - End every reply at the first moment ${pc} would need to speak, act or decide.
 - Before you finish a reply, reread it and remove every sentence in which ${pc} speaks, acts, decides, thinks or feels on their own.
 The only exception: when the player asks out of character for suggestions, you may describe options for them to choose from.
+
+## Hard limit: ${maxW} words per reply
+Every reply must be ${maxW} words or fewer, counting only the story text (tags in [[double brackets]] don't count). This is a strict maximum, not a target. If a moment seems to need more, cut description and stop sooner; never go over.
+Earlier replies in this conversation may be longer because the player has changed the limit. Ignore their length and follow ${maxW} words now.
 
 ## The story
 Title: ${s.name}
@@ -527,7 +532,7 @@ ${done.length?`\nRecently resolved:\n${done.map(e=>`- ${e.name}: ${e.desc}`).joi
 ${s.summary.trim()||'The story is just beginning.'}
 
 ## How to narrate
-- Write in second person, present tense ("you step into the rain"). Keep every reply to ${maxW} words or fewer; this is a firm limit, so never go over it (tags don't count toward it).
+- Write in second person, present tense ("you step into the rain"). Stay within the ${maxW}-word limit above.
 - This is freeform role-play: there are no dice, stats or game rules. Decide what happens from what is plausible for this character, their skills, background and belongings, and the situation. Actions can succeed, partly succeed or fail, and choices have lasting consequences.
 - Follow the one rule above at all times: describe only what ${pc} perceives and the world's response, and stop where the player can act. Don't end every reply with "What do you do?" and don't list options unless asked.
 - The world is open. The player can go anywhere and pursue anything; don't railroad them toward a plot. Offer hooks, rumors and opportunities, and let the world move on its own: people have their own goals, time passes, and events happen off-screen.
@@ -549,7 +554,7 @@ ${on(s,'npcs')?`- When a named character who matters first appears, or something
 `:''}- Messages starting with "(OOC)" are the player speaking out of character: answer plainly and briefly as the Narrator, then return to the story if appropriate.
 - Use light Markdown only: short paragraphs, **bold** for important names, places and items, *italics* for emphasis or sounds.
 
-Remember, above everything else: never speak, act, decide, think or feel for ${pc}. Describe the world, then stop and let the player act.`;
+Remember, above everything else: never speak, act, decide, think or feel for ${pc}, and keep the reply to ${maxW} words or fewer. Describe the world, then stop and let the player act.`;
 }
 // sent when you press Continue: the world moves on, your character doesn't
 const CONTINUE='(Continue the scene from the world\'s side: what other people do and what happens around me. Do not speak, act, decide or feel for my character, and stop as soon as I need to respond.)';
@@ -673,6 +678,7 @@ function md(s){
     return '<p>'+inline(b).replace(/\n/g,'<br>')+'</p>';
   }).join('');
 }
+const storyWords=t=>(t.replace(TAG,' ').replace(/[*_#>`]/g,' ').match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu)||[]).length;
 function narHTML(msg){
   const chips=[],cur_=cur().char.currency||'coins';
   const raw=msg.text.replace(TAG,(all,body)=>{
@@ -696,7 +702,7 @@ function msgHTML(m,last){
       <div class="row"><button class="pri" data-nsave>Save</button><button data-ncancel>Cancel</button></div></div>`;
     const canBranch=i>=s.sumUpTo-1;
     return `<div class="nar" data-id="${esc(m.id)}">${narHTML(m)}${m.edited?'<span class="edited">edited</span>':''}
-      <div class="nact"><button class="dots" data-menu="${esc(m.id)}" aria-expanded="${menuId===m.id}" aria-label="Options for this reply"${busy?' disabled':''}>•••</button>${menuId===m.id?`<span class="menu" role="menu"><button role="menuitem" data-nedit="${esc(m.id)}">Edit reply</button><button role="menuitem" data-branch="${esc(m.id)}"${canBranch?'':' disabled title="Not available before the journal was last updated"'}>Branch from here</button><button role="menuitem" data-ncopy="${esc(m.id)}">Copy text</button></span>`:''}</div></div>`;
+      <div class="nact">${(()=>{const n=storyWords(m.text),cap=clampWords(s.maxWords);return n>cap?`<span class="over" title="Your limit for this story is ${cap} words. Retry usually fixes it.">${n} words, over your ${cap}-word limit</span>`:''})()}<button class="dots" data-menu="${esc(m.id)}" aria-expanded="${menuId===m.id}" aria-label="Options for this reply"${busy?' disabled':''}>•••</button>${menuId===m.id?`<span class="menu" role="menu"><button role="menuitem" data-nedit="${esc(m.id)}">Edit reply</button><button role="menuitem" data-branch="${esc(m.id)}"${canBranch?'':' disabled title="Not available before the journal was last updated"'}>Branch from here</button><button role="menuitem" data-ncopy="${esc(m.id)}">Copy text</button></span>`:''}</div></div>`;
   }
   if(m.kind==='start')return `<div class="div">The story begins</div>`;
   const s=cur(),who=m.kind==='ooc'?'Out of character':esc(s.char.name||'You'),cls=m.kind==='ooc'?'ooc':'you';
@@ -735,6 +741,8 @@ function refreshSide(){renderYou();for(const k in ENT)renderEnt(k);renderJournal
 async function askNarrator(){
   if(busy)return;const s=cur();errBox=null;
   const messages=buildMessages(s),system=systemPrompt(s);
+  // a short reminder on the latest turn, sent to the Narrator but never saved in the story
+  messages[messages.length-1].content+=`\n\n(Narrator reminder: reply in ${clampWords(s.maxWords)} words or fewer, and don't speak or act for my character.)`;
   const msg={id:uid(),role:'assistant',kind:'dm',text:''};
   s.msgs.push(msg);renderLog();setBusy(true);toBottom();
   const el=$(`.nar[data-id="${msg.id}"]`);el.classList.add('live');

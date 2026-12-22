@@ -1,10 +1,16 @@
-# Wayfarer v2.8
+# Wayfarer v2.8.1
 
 Open-world interactive storytelling with an AI Narrator. Everything runs in your
 browser: stories are saved on each device, and messages go straight from your
 browser to the AI provider you choose. There is no server and no database.
 
-## What's new in v2.8
+## What's new in v2.8.1
+
+- **Word limit followed more closely:** it now has its own section near the top
+  of the Narrator's instructions, and a short reminder goes with every turn.
+  Replies that still run over show their word count.
+
+## New in v2.8
 
 - **Reply length as a number:** in each story's Setup tab, type the most words
   the Narrator may use per reply, from 15 to 250. Existing stories carry over
