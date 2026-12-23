@@ -74,7 +74,7 @@ body.collapsed #side{display:none}
 </style>
 <header id="top">
   <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/><path d="M20 5.5 23.6 20 20 34.5 16.4 20Z" fill="currentColor"/><path d="M5.5 20 20 16.4 34.5 20 20 23.6Z" fill="currentColor" opacity=".45"/><circle cx="20" cy="20" r="2" fill="var(--panel)"/></svg>
-  <h1>Wayfarer<small>v2.8.1</small></h1>
+  <h1>Wayfarer<small>v2.9</small></h1>
   <span id="storyName"></span>
   <button id="usageBtn" title="Tokens and cost for this story"><span id="uTok"></span><span id="uCost"></span></button>
   <button id="findBtn" aria-pressed="false" aria-label="Search the story" title="Search the story"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="lbl">Search</span></button>
@@ -120,8 +120,10 @@ mark.hit.cur{background:var(--gold);color:light-dark(#fff,#1a1305);box-shadow:0 
 .menu{position:absolute;right:0;top:100%;z-index:4;display:flex;flex-direction:column;min-width:200px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 10px 30px #0005}
 .menu button{border:0;background:transparent;text-align:left;font:500 14px var(--sans);min-height:42px;border-radius:7px}
 .menu button:hover:not(:disabled){background:var(--panel2)}
+.menu button.danger{color:var(--red)}
 .nar.editing .elab{display:block;font:600 calc(12px*var(--cs)) var(--sans);color:var(--gold);margin-bottom:4px}
 #narBox{font:calc(16px*var(--cs))/1.55 var(--serif);min-height:120px}
+#toast button{margin-left:12px;min-height:34px;padding:2px 12px;background:transparent;color:inherit;border-color:currentColor;font-weight:600}
 #toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:30;max-width:min(520px,92vw);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-size:14px;box-shadow:0 8px 30px #0006}
 .editing .row button{min-height:38px;padding:4px 12px;font-size:calc(13px*var(--cs))}
 .div{text-align:center;color:var(--mute);font:italic calc(15px*var(--cs)) var(--serif);margin:6px 0 26px;display:flex;align-items:center;gap:12px}
@@ -362,7 +364,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
 
 <script>
 {
-const VERSION='2.8.1';
+const VERSION='2.9';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
@@ -702,7 +704,7 @@ function msgHTML(m,last){
       <div class="row"><button class="pri" data-nsave>Save</button><button data-ncancel>Cancel</button></div></div>`;
     const canBranch=i>=s.sumUpTo-1;
     return `<div class="nar" data-id="${esc(m.id)}">${narHTML(m)}${m.edited?'<span class="edited">edited</span>':''}
-      <div class="nact">${(()=>{const n=storyWords(m.text),cap=clampWords(s.maxWords);return n>cap?`<span class="over" title="Your limit for this story is ${cap} words. Retry usually fixes it.">${n} words, over your ${cap}-word limit</span>`:''})()}<button class="dots" data-menu="${esc(m.id)}" aria-expanded="${menuId===m.id}" aria-label="Options for this reply"${busy?' disabled':''}>•••</button>${menuId===m.id?`<span class="menu" role="menu"><button role="menuitem" data-nedit="${esc(m.id)}">Edit reply</button><button role="menuitem" data-branch="${esc(m.id)}"${canBranch?'':' disabled title="Not available before the journal was last updated"'}>Branch from here</button><button role="menuitem" data-ncopy="${esc(m.id)}">Copy text</button></span>`:''}</div></div>`;
+      <div class="nact">${(()=>{const n=storyWords(m.text),cap=clampWords(s.maxWords);return n>cap?`<span class="over" title="Your limit for this story is ${cap} words. Retry usually fixes it.">${n} words, over your ${cap}-word limit</span>`:''})()}<button class="dots" data-menu="${esc(m.id)}" aria-expanded="${menuId===m.id}" aria-label="Options for this reply"${busy?' disabled':''}>•••</button>${menuId===m.id?`<span class="menu" role="menu"><button role="menuitem" data-nedit="${esc(m.id)}">Edit reply</button><button role="menuitem" data-branch="${esc(m.id)}"${canBranch?'':' disabled title="Not available before the journal was last updated"'}>Branch from here</button><button role="menuitem" data-ncopy="${esc(m.id)}">Copy text</button><button role="menuitem" class="danger" data-ndel="${esc(m.id)}">Delete reply</button></span>`:''}</div></div>`;
   }
   if(m.kind==='start')return `<div class="div">The story begins</div>`;
   const s=cur(),who=m.kind==='ooc'?'Out of character':esc(s.char.name||'You'),cls=m.kind==='ooc'?'ooc':'you';
@@ -795,7 +797,24 @@ function branchFrom(id){
   db.stories[b.id]=b;menuId=null;switchTo(b.id);save(false);
   toast(`You're now in “${b.name}”. The original story is unchanged; switch back any time from Stories.`,6000);
 }
-let toastT;function toast(text,ms=2800){const t=$('#toast');t.textContent=text;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,ms)}
+let toastT;function toast(text,ms=2800,action){
+  const t=$('#toast');t.textContent=text;
+  if(action){const b=document.createElement('button');b.textContent=action.label;b.onclick=()=>{t.hidden=true;clearTimeout(toastT);action.fn()};t.append(b)}
+  t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,ms);
+}
+// delete a Narrator reply; the latest one also undoes what it changed. Undo puts it back.
+function deleteReply(id){
+  const s=cur(),i=s.msgs.findIndex(m=>m.id===id);if(busy||i<0)return;
+  const m=s.msgs[i],latest=i===s.msgs.length-1,before=s.sumUpTo;
+  if(latest)revertFx(s,m);
+  s.msgs.splice(i,1);if(i<s.sumUpTo)s.sumUpTo--;
+  menuId=null;narEditId=null;save();renderLog();refreshSide();updateBar();
+  toast(latest?'Reply deleted, along with what it changed.':'Reply deleted. What it changed stays as it is.',8000,{label:'Undo',fn:()=>{
+    if(cur()!==s||busy)return;
+    s.msgs.splice(i,0,m);s.sumUpTo=before;if(latest)applyFx(s,m);
+    save();renderLog();refreshSide();updateBar();
+  }});
+}
 function startEdit(){const s=cur(),i=lastPlayerIdx(s);if(busy||i<0)return;editingId=s.msgs[i].id;renderLog();const eb=$('#editBox');eb.focus();eb.setSelectionRange(eb.value.length,eb.value.length);eb.scrollIntoView({block:'center'})}
 function saveEdit(resend){
   const s=cur(),i=s.msgs.findIndex(m=>m.id===editingId),eb=$('#editBox');
@@ -980,6 +999,7 @@ $('#logIn').addEventListener('click',e=>{
   if(b.hasAttribute('data-nsave'))return saveNarEdit();
   if(b.hasAttribute('data-ncancel')){narEditId=null;renderLog();return}
   if(b.dataset.branch)return branchFrom(b.dataset.branch);
+  if(b.dataset.ndel)return deleteReply(b.dataset.ndel);
   if(b.dataset.ncopy){const m=cur().msgs.find(x=>x.id===b.dataset.ncopy);menuId=null;renderLog();
     navigator.clipboard?.writeText(m.text.replace(TAG,'').replace(/[ \t]{2,}/g,' ').trim()).then(()=>toast('Copied.'),()=>toast("Couldn't copy here."));return}
   if(b.dataset.esave!=null)return saveEdit(b.dataset.esave==='1');
@@ -1130,7 +1150,7 @@ function renderStoryList(){
   syncDot();
 }
 function syncDot(){$('#storiesBtn').classList.toggle('dot',Object.values(db.stories).some(s=>unsynced(s)&&replies(s)))}
-function switchTo(id){if(busy)ctrl?.abort();editingId=null;narEditId=null;menuId=null;sugList=[];renderSugs();if(findOpen)closeFind();db.current=id;errBox=null;save(false);renderAll()}
+function switchTo(id){if(busy)ctrl?.abort();$('#toast').hidden=true;editingId=null;narEditId=null;menuId=null;sugList=[];renderSugs();if(findOpen)closeFind();db.current=id;errBox=null;save(false);renderAll()}
 // local date and 24-hour time, e.g. 2026-12-20 09-22 (no colons: Windows and iOS Files don't allow them in file names)
 const stamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}-${z(d.getMinutes())}`};
 const safeName=n=>n.replace(/[^\p{L}\p{N} _.-]+/gu,'').replace(/\s+/g,' ').trim()||'story';
