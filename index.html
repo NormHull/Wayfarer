@@ -74,7 +74,7 @@ body.collapsed #side{display:none}
 </style>
 <header id="top">
   <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/><path d="M20 5.5 23.6 20 20 34.5 16.4 20Z" fill="currentColor"/><path d="M5.5 20 20 16.4 34.5 20 20 23.6Z" fill="currentColor" opacity=".45"/><circle cx="20" cy="20" r="2" fill="var(--panel)"/></svg>
-  <h1>Wayfarer<small>v2.9</small></h1>
+  <h1>Wayfarer<small>v2.10</small></h1>
   <span id="storyName"></span>
   <button id="usageBtn" title="Tokens and cost for this story"><span id="uTok"></span><span id="uCost"></span></button>
   <button id="findBtn" aria-pressed="false" aria-label="Search the story" title="Search the story"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="lbl">Search</span></button>
@@ -113,7 +113,10 @@ mark.hit.cur{background:var(--gold);color:light-dark(#fff,#1a1305);box-shadow:0 
 .editing .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
 .nar .edited{display:block;margin-top:-.5em}
 .nact{position:relative;display:flex;justify-content:flex-end;margin-top:-6px}
-.nact{align-items:center;gap:8px}.nact .over{font:500 12px var(--sans);color:var(--mute)}
+.nact{align-items:center;gap:8px}
+.ts{font:400 calc(11.5px*var(--cs)) var(--sans);color:var(--mute);white-space:nowrap}
+.nact .ts{margin-right:auto}
+.rt{display:flex;align-items:center;gap:4px;margin-left:auto}.nact .over{font:500 12px var(--sans);color:var(--mute)}
 .nact .dots{min-height:30px;padding:0 10px;border:0;background:transparent;color:var(--mute);font-size:14px;letter-spacing:1px;opacity:.55}
 .nar:hover .dots,.dots[aria-expanded=true],.dots:focus-visible{opacity:1}
 @media(pointer:coarse){.nact .dots{opacity:.8;min-height:36px}}
@@ -308,6 +311,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
   <label for="cSize">Story text size: <span id="cSizeV"></span></label>
   <div class="addrow" style="align-items:center"><input id="cSize" type="range" min="80" max="170" step="5" aria-describedby="cSizeNote"><button type="button" id="cSizeReset">Default</button></div>
   <p class="note" id="cSizeNote" style="margin-top:2px">Saved for this device only, so your phone and computer can each have their own size.</p>
+  <label class="check"><input type="checkbox" id="cTimes"> Show the time on each message <span class="hint">(this device)</span></label>
   <div class="two">
     <div><label for="cTemp">Creativity (temperature): <span id="cTempV"></span></label><input id="cTemp" type="range" min="0" max="1.5" step="0.05"></div>
     <div><label for="cMax">Max reply length (tokens)</label><input id="cMax" type="number" min="200" max="8000" step="100"></div>
@@ -364,7 +368,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
 
 <script>
 {
-const VERSION='2.9';
+const VERSION='2.10';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
@@ -696,6 +700,14 @@ function narHTML(msg){
 }
 let errBox=null,editingId=null,narEditId=null,menuId=null;
 function lastPlayerIdx(s){for(let i=s.msgs.length-1;i>=s.sumUpTo;i--){const k=s.msgs[i].kind;if(k==='player'||k==='ooc')return i}return -1}
+// "9:36 AM" today, "Dec 22, 9:36 AM" earlier this year, with the year added for older ones
+function tsHTML(m){
+  if(ui.showTimes===false||!m.t)return '';
+  const d=new Date(m.t),now=new Date(),same=d.toDateString()===now.toDateString();
+  const opt=same?{hour:'numeric',minute:'2-digit'}:{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',...(d.getFullYear()!==now.getFullYear()?{year:'numeric'}:{})};
+  const full=d.toLocaleString([], {weekday:'long',year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'});
+  return `<time class="ts" datetime="${d.toISOString()}" title="${esc((m.role==='assistant'?'Received ':'Sent ')+full)}">${esc(d.toLocaleString([],opt))}</time>`;
+}
 function msgHTML(m,last){
   if(m.kind==='dm'){
     const s=cur(),i=s.msgs.indexOf(m),latest=i===s.msgs.length-1;
@@ -704,14 +716,14 @@ function msgHTML(m,last){
       <div class="row"><button class="pri" data-nsave>Save</button><button data-ncancel>Cancel</button></div></div>`;
     const canBranch=i>=s.sumUpTo-1;
     return `<div class="nar" data-id="${esc(m.id)}">${narHTML(m)}${m.edited?'<span class="edited">edited</span>':''}
-      <div class="nact">${(()=>{const n=storyWords(m.text),cap=clampWords(s.maxWords);return n>cap?`<span class="over" title="Your limit for this story is ${cap} words. Retry usually fixes it.">${n} words, over your ${cap}-word limit</span>`:''})()}<button class="dots" data-menu="${esc(m.id)}" aria-expanded="${menuId===m.id}" aria-label="Options for this reply"${busy?' disabled':''}>•••</button>${menuId===m.id?`<span class="menu" role="menu"><button role="menuitem" data-nedit="${esc(m.id)}">Edit reply</button><button role="menuitem" data-branch="${esc(m.id)}"${canBranch?'':' disabled title="Not available before the journal was last updated"'}>Branch from here</button><button role="menuitem" data-ncopy="${esc(m.id)}">Copy text</button><button role="menuitem" class="danger" data-ndel="${esc(m.id)}">Delete reply</button></span>`:''}</div></div>`;
+      <div class="nact">${tsHTML(m)}${(()=>{const n=storyWords(m.text),cap=clampWords(s.maxWords);return n>cap?`<span class="over" title="Your limit for this story is ${cap} words. Retry usually fixes it.">${n} words, over your ${cap}-word limit</span>`:''})()}<button class="dots" data-menu="${esc(m.id)}" aria-expanded="${menuId===m.id}" aria-label="Options for this reply"${busy?' disabled':''}>•••</button>${menuId===m.id?`<span class="menu" role="menu"><button role="menuitem" data-nedit="${esc(m.id)}">Edit reply</button><button role="menuitem" data-branch="${esc(m.id)}"${canBranch?'':' disabled title="Not available before the journal was last updated"'}>Branch from here</button><button role="menuitem" data-ncopy="${esc(m.id)}">Copy text</button><button role="menuitem" class="danger" data-ndel="${esc(m.id)}">Delete reply</button></span>`:''}</div></div>`;
   }
   if(m.kind==='start')return `<div class="div">The story begins</div>`;
   const s=cur(),who=m.kind==='ooc'?'Out of character':esc(s.char.name||'You'),cls=m.kind==='ooc'?'ooc':'you';
   if(last&&editingId===m.id){const after=s.msgs.length-1>s.msgs.indexOf(m);
     return `<div class="${cls} editing"><b>Editing your last message</b><textarea id="editBox" aria-label="Edit your message">${esc(m.text)}</textarea>
     <div class="row"><button class="pri" data-esave="1">${after?"Save and redo the Narrator's reply":'Save and send'}</button>${after?'<button data-esave="0" title="Fix the text without changing what the Narrator said">Save text only</button>':''}<button data-ecancel>Cancel</button><span class="hint">Ctrl+Enter saves and redoes, Esc cancels</span></div></div>`}
-  return `<div class="${cls}"><b><span>${who}${m.edited?'<span class="edited">edited</span>':''}</span>${last?`<button class="editbtn" data-edit="${esc(m.id)}"${busy?' disabled':''}>Edit</button>`:''}</b>${esc(m.text)}</div>`;
+  return `<div class="${cls}"><b><span>${who}${m.edited?'<span class="edited">edited</span>':''}</span><span class="rt">${tsHTML(m)}${last?`<button class="editbtn" data-edit="${esc(m.id)}"${busy?' disabled':''}>Edit</button>`:''}</span></b>${esc(m.text)}</div>`;
 }
 function zeroHTML(s){
   return `<div id="zero"><h2>${esc(s.name)}</h2>
@@ -753,7 +765,7 @@ async function askNarrator(){
     await callLLM({system,messages,signal:ctrl.signal,track:{story:s,kind:'story'},onText:t=>{msg.text=t;if(!raf)raf=requestAnimationFrame(()=>{raf=0;const b=nearBottom();el.innerHTML=narHTML(msg);if(b)toBottom()})}});
   }catch(e){if(e.name!=='AbortError')errBox=e.message}
   cancelAnimationFrame(raf);
-  if(!msg.text.trim())s.msgs.splice(s.msgs.indexOf(msg),1);else applyFx(s,msg);
+  if(!msg.text.trim())s.msgs.splice(s.msgs.indexOf(msg),1);else{msg.t=Date.now();applyFx(s,msg)}
   setBusy(false);save();renderLog();refreshSide();updateBar();toBottom();
   if(!errBox&&+settings.autoSum>0&&s.msgs.length-s.sumUpTo>+settings.autoSum)summarize(true);
 }
@@ -761,7 +773,7 @@ function send(){
   if(busy)return;editingId=null;narEditId=null;menuId=null;sugList=[];renderSugs();const s=cur(),t=$('#say').value.trim();
   if(!t)return;
   if(!s.started){s.started=true;s.msgs.push({id:uid(),role:'user',kind:'start',text:'Begin the story. Set an evocative opening scene for my character, then stop and let me act. Do not speak or act for my character.'})}
-  s.msgs.push({id:uid(),role:'user',kind:$('#oocBtn').getAttribute('aria-pressed')==='true'?'ooc':'player',text:t});
+  s.msgs.push({id:uid(),role:'user',kind:$('#oocBtn').getAttribute('aria-pressed')==='true'?'ooc':'player',text:t,t:Date.now()});
   $('#say').value='';autosize();setOOC(false);
   save();askNarrator();
 }
@@ -1032,7 +1044,7 @@ function markHits(jump){
   clearHits();const q=$('#fq').value.trim(),root=$('#logIn');
   if(q.length<2){$('#fCount').textContent=q?'Keep typing…':'';hitI=-1;syncFindBtns();return}
   const ql=q.toLowerCase(),nodes=[];
-  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('button,textarea,.fx,.menu,.hint,.elab')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('button,textarea,.fx,.menu,.hint,.elab,.ts,.over')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
   while(w.nextNode())nodes.push(w.currentNode);
   for(const n of nodes){const t=n.nodeValue,tl=t.toLowerCase();let i=tl.indexOf(ql);if(i<0)continue;
     const fr=document.createDocumentFragment();let last=0;
@@ -1102,8 +1114,9 @@ function fillSettings(){
   $('#modelList').innerHTML=P.models.map(m=>`<option value="${esc(m)}">`).join('');
   $('#cNote').textContent=P.note;fillPrice();$('#cKey').placeholder=P.key?'Paste your key':'Usually not needed for local servers';
 }
-function openSettings(){const rb=$('#cReload');rb.disabled=false;rb.textContent='Reload Wayfarer';rb.style.color='';delete rb.dataset.sure;$('#cVer').textContent=`Saves everything, checks for a newer version and restarts. You're on v${VERSION}.`;fillSettings();fillSize();$('#tOut').textContent='';$('#setDlg').showModal()}
+function openSettings(){$('#cTimes').checked=ui.showTimes!==false;const rb=$('#cReload');rb.disabled=false;rb.textContent='Reload Wayfarer';rb.style.color='';delete rb.dataset.sure;$('#cVer').textContent=`Saves everything, checks for a newer version and restarts. You're on v${VERSION}.`;fillSettings();fillSize();$('#tOut').textContent='';$('#setDlg').showModal()}
 $('#setBtn').onclick=openSettings;
+$('#cTimes').onchange=e=>{ui.showTimes=e.target.checked;LS.set('wayfarer.ui',ui);renderLog()};
 $('#cReload').onclick=async e=>{
   const b=e.currentTarget;
   if(busy&&b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Stop the reply in progress and reload?';b.style.color='var(--red)';return}

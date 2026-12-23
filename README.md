@@ -1,10 +1,16 @@
-# Wayfarer v2.9
+# Wayfarer v2.10
 
 Open-world interactive storytelling with an AI Narrator. Everything runs in your
 browser: stories are saved on each device, and messages go straight from your
 browser to the AI provider you choose. There is no server and no database.
 
-## What's new in v2.9
+## What's new in v2.10
+
+- **Message times:** each message shows when you sent it or when the
+  Narrator's reply arrived. Switch them off in Settings (saved per device).
+  Messages from before v2.10 have no time recorded.
+
+## New in v2.9
 
 - **Delete a reply:** in a Narrator reply's ••• menu. Deleting the latest reply
   also undoes what it changed; older replies are removed as text only. Undo
