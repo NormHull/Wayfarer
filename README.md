@@ -1,10 +1,15 @@
-# Wayfarer v2.11
+# Wayfarer v2.11.1
 
 Open-world interactive storytelling with an AI Narrator. Everything runs in your
 browser: stories are saved on each device, and messages go straight from your
 browser to the AI provider you choose. There is no server and no database.
 
-## What's new in v2.11
+## What's new in v2.11.1
+
+- **No more zooming on iPhone** when tapping the message box or other text
+  boxes: they now stay at 16px or larger on touch screens.
+
+## New in v2.11
 
 - **Three looks:** Lantern (the original), Scriptorium (an illuminated
   manuscript) and Starlight (deep space). Choose in Settings; saved per device.
