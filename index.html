@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Wayfarer</title>
 <meta name="robots" content="noindex, nofollow">
+<script>try{const l=JSON.parse(localStorage.getItem("wayfarer.ui")||"{}").look;if(l&&l!=="lantern")document.documentElement.dataset.look=l}catch{}</script>
 <meta name="theme-color" content="#151c19">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -20,7 +21,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#e9ece6,#0d1210);--panel:light-dark(#fbfcfa,#151c19);--panel2:light-dark(#dfe5dc,#1d2622);--line:light-dark(#c9d2c6,#2b3732);
 --ink:light-dark(#17201b,#e9e7dd);--mute:light-dark(#56635b,#97a39c);--gold:light-dark(#8c5f0b,#e6b04a);--goldbg:light-dark(#f4e6c6,#3a2e16);
---red:light-dark(#ad2f28,#ea6d64);--green:light-dark(#2a7439,#72c582);--blue:light-dark(#295a93,#86b6ec);--plum:light-dark(#7a3d78,#d79ad4);
+--red:light-dark(#ad2f28,#ea6d64);--onacc:light-dark(#fff,#1a1305);--green:light-dark(#2a7439,#72c582);--blue:light-dark(#295a93,#86b6ec);--plum:light-dark(#7a3d78,#d79ad4);
 --cs:1.25;--serif:'Spectral',Georgia,serif;--sans:'Inter',system-ui,sans-serif;--disp:'Cinzel',Georgia,serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -30,12 +31,60 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:8px 12px;min-height:40px}
 button:hover:not(:disabled){border-color:var(--gold)}
 button:disabled{opacity:.45;cursor:default}
-button.pri{background:var(--gold);color:light-dark(#fff,#1a1305);border-color:var(--gold);font-weight:600}
+button.pri{background:var(--gold);color:var(--onacc);border-color:var(--gold);font-weight:600}
 input,select,textarea{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:16px;width:100%}
 textarea{resize:vertical}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 h2,h3{font-family:var(--disp);font-weight:700;margin:0;letter-spacing:.02em}
+/* ---- Scriptorium: an illuminated manuscript ---- */
+:root[data-look=scriptorium]{color-scheme:light;
+--bg:#e8dcc2;--panel:#f3ead6;--panel2:#e3d4b4;--line:#c9b48c;--ink:#2a1d12;--mute:#6f5a42;
+--gold:#8a2a1c;--goldbg:#f0dccb;--onacc:#fbf3e4;--red:#b1351f;--green:#456b2b;--blue:#2c4d78;--plum:#6d3866;
+--serif:'EB Garamond',Georgia,serif;--sans:'Alegreya Sans',system-ui,sans-serif;--disp:'IM Fell English SC',Georgia,serif}
+:root[data-look=scriptorium] body{background:radial-gradient(120% 90% at 50% 0%,#efe4cc 0%,#e8dcc2 55%,#dccaa6 100%) fixed}
+:root[data-look=scriptorium] #log{background:transparent}
+:root[data-look=scriptorium] .nar{font-size:calc(19.5px*var(--cs))}
+:root[data-look=scriptorium] .div+.nar>p:first-child::first-letter{font:400 3.1em/0.8 var(--disp);float:left;margin:.08em .08em 0 0;color:var(--gold)}
+:root[data-look=scriptorium] .you{background:#f6eedd;border-left-color:var(--gold)}
+:root[data-look=scriptorium] #top,:root[data-look=scriptorium] #composer,:root[data-look=scriptorium] #side{box-shadow:0 0 0 1px #c9b48c55}
+:root[data-look=scriptorium] h1,:root[data-look=scriptorium] h2,:root[data-look=scriptorium] h3{letter-spacing:.01em}
+/* Alegreya Sans runs small, so the interface text is nudged up in this look */
+:root[data-look=scriptorium] body{font-size:16.5px}
+:root[data-look=scriptorium] .you{font-size:calc(16.5px*var(--cs))}
+:root[data-look=scriptorium] .ooc{font-size:calc(15.5px*var(--cs))}
+:root[data-look=scriptorium] .fx{font-size:calc(13.5px*var(--cs))}
+:root[data-look=scriptorium] .ts{font-size:calc(12.5px*var(--cs))}
+:root[data-look=scriptorium] #composer .bar button{font-size:14.5px}
+:root[data-look=scriptorium] #top button{font-size:15.5px}
+:root[data-look=scriptorium] .note,:root[data-look=scriptorium] .hint{font-size:14px}
+/* ---- Starlight: deep space ---- */
+:root[data-look=starlight]{color-scheme:dark;
+--bg:#080b19;--panel:#0f1430;--panel2:#182046;--line:#283166;--ink:#e2e8ff;--mute:#8e98c8;
+--gold:#5ddcff;--goldbg:#0f2f48;--onacc:#03121c;--red:#ff6f8e;--green:#6cf0b0;--blue:#a4b8ff;--plum:#e48bff;
+--serif:'Literata',Georgia,serif;--sans:'Inter',system-ui,sans-serif;--disp:'Orbitron',system-ui,sans-serif}
+:root[data-look=starlight] #log{background:
+ radial-gradient(1.2px 1.2px at 12% 18%,#fff9,transparent 60%),radial-gradient(1px 1px at 33% 72%,#cfe3ff99,transparent 60%),
+ radial-gradient(1.4px 1.4px at 58% 11%,#fffa,transparent 60%),radial-gradient(1px 1px at 81% 44%,#ffffff80,transparent 60%),
+ radial-gradient(1.2px 1.2px at 91% 83%,#d9c8ff99,transparent 60%),radial-gradient(1px 1px at 46% 39%,#ffffff70,transparent 60%),
+ radial-gradient(1.3px 1.3px at 70% 64%,#bfe9ff90,transparent 60%),radial-gradient(1px 1px at 22% 91%,#ffffff70,transparent 60%),
+ radial-gradient(60% 50% at 85% 0%,#2a2470 0%,transparent 70%),radial-gradient(50% 40% at 0% 100%,#0f3a5a 0%,transparent 70%),var(--bg);
+ background-size:420px 420px,380px 380px,460px 460px,350px 350px,400px 400px,300px 300px,440px 440px,360px 360px,100% 100%,100% 100%,100% 100%}
+:root[data-look=starlight] #top h1,:root[data-look=starlight] #zero h2{letter-spacing:.06em;text-transform:uppercase;font-size:18px}
+:root[data-look=starlight] #zero h2{font-size:clamp(24px,4vw,36px)}
+:root[data-look=starlight] .nar strong{color:var(--gold);text-shadow:0 0 12px #5ddcff55}
+:root[data-look=starlight] .you{background:#0f1430d9;border-left-color:var(--gold);box-shadow:inset 0 0 0 1px #28316699}
+:root[data-look=starlight] button.pri{box-shadow:0 0 18px #5ddcff44}
+:root[data-look=starlight] #top,:root[data-look=starlight] #composer{background:#0f1430e6;backdrop-filter:blur(6px)}
+:root[data-look=starlight] .mark{filter:drop-shadow(0 0 6px #5ddcff88)}
+.looks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+.looks label{display:flex;flex-direction:column;gap:6px;margin:0;padding:10px;border:1px solid var(--line);border-radius:12px;cursor:pointer;color:var(--ink);font-size:13.5px;background:var(--panel)}
+.looks label:has(input:checked){border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.looks input{position:absolute;opacity:0;width:1px;height:1px}
+.looks label:has(input:focus-visible){outline:2px solid var(--gold);outline-offset:2px}
+.looks .sw{display:flex;height:34px;border-radius:8px;overflow:hidden;border:1px solid #0002}
+.looks .sw i{flex:1}.looks b{font-weight:600}.looks small{color:var(--mute);font-size:12px;line-height:1.35}
+@media(max-width:520px){.looks{grid-template-columns:minmax(0,1fr)}.looks label{flex-direction:row;align-items:center;flex-wrap:wrap}.looks .sw{width:96px;flex:none}.looks small{flex-basis:100%}}
 @media(max-width:600px){:root{--cs:1.05}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -74,7 +123,7 @@ body.collapsed #side{display:none}
 </style>
 <header id="top">
   <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/><path d="M20 5.5 23.6 20 20 34.5 16.4 20Z" fill="currentColor"/><path d="M5.5 20 20 16.4 34.5 20 20 23.6Z" fill="currentColor" opacity=".45"/><circle cx="20" cy="20" r="2" fill="var(--panel)"/></svg>
-  <h1>Wayfarer<small>v2.10</small></h1>
+  <h1>Wayfarer<small>v2.11</small></h1>
   <span id="storyName"></span>
   <button id="usageBtn" title="Tokens and cost for this story"><span id="uTok"></span><span id="uCost"></span></button>
   <button id="findBtn" aria-pressed="false" aria-label="Search the story" title="Search the story"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="lbl">Search</span></button>
@@ -93,7 +142,7 @@ body.collapsed #side{display:none}
 #findBar button{flex:none;min-height:40px;width:42px;padding:0}
 #fCount{flex:none;white-space:nowrap;min-width:5.5em;text-align:right}
 mark.hit{background:var(--goldbg);color:inherit;border-radius:3px;box-shadow:0 0 0 1px var(--goldbg)}
-mark.hit.cur{background:var(--gold);color:light-dark(#fff,#1a1305);box-shadow:0 0 0 2px var(--gold)}
+mark.hit.cur{background:var(--gold);color:var(--onacc);box-shadow:0 0 0 2px var(--gold)}
 #log{flex:1;overflow-y:auto;padding:28px clamp(16px,4vw,56px) 20px}
 #log .in{max-width:860px;margin:0 auto}
 .nar{font:calc(18px*var(--cs))/1.6 var(--serif);margin:0 0 26px}
@@ -308,6 +357,8 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
   <datalist id="modelList"></datalist>
   <label for="cKey">API key</label><input id="cKey" type="password" autocomplete="off" spellcheck="false">
   <label class="check"><input type="checkbox" id="cRemember"> Remember the key in this browser (otherwise it's forgotten when you close the tab)</label>
+  <label>Look <span class="hint">(this device)</span></label>
+  <div class="looks" id="cLooks" role="radiogroup" aria-label="Look"></div>
   <label for="cSize">Story text size: <span id="cSizeV"></span></label>
   <div class="addrow" style="align-items:center"><input id="cSize" type="range" min="80" max="170" step="5" aria-describedby="cSizeNote"><button type="button" id="cSizeReset">Default</button></div>
   <p class="note" id="cSizeNote" style="margin-top:2px">Saved for this device only, so your phone and computer can each have their own size.</p>
@@ -368,7 +419,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
 
 <script>
 {
-const VERSION='2.10';
+const VERSION='2.11';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
@@ -1114,8 +1165,24 @@ function fillSettings(){
   $('#modelList').innerHTML=P.models.map(m=>`<option value="${esc(m)}">`).join('');
   $('#cNote').textContent=P.note;fillPrice();$('#cKey').placeholder=P.key?'Paste your key':'Usually not needed for local servers';
 }
-function openSettings(){$('#cTimes').checked=ui.showTimes!==false;const rb=$('#cReload');rb.disabled=false;rb.textContent='Reload Wayfarer';rb.style.color='';delete rb.dataset.sure;$('#cVer').textContent=`Saves everything, checks for a newer version and restarts. You're on v${VERSION}.`;fillSettings();fillSize();$('#tOut').textContent='';$('#setDlg').showModal()}
+function openSettings(){const lk=LOOKS[ui.look]?ui.look:'lantern';$$('#cLooks input').forEach(i=>i.checked=i.value===lk);$('#cTimes').checked=ui.showTimes!==false;const rb=$('#cReload');rb.disabled=false;rb.textContent='Reload Wayfarer';rb.style.color='';delete rb.dataset.sure;$('#cVer').textContent=`Saves everything, checks for a newer version and restarts. You're on v${VERSION}.`;fillSettings();fillSize();$('#tOut').textContent='';$('#setDlg').showModal()}
 $('#setBtn').onclick=openSettings;
+const LOOKS={
+  lantern:{label:'Lantern',note:'Candlelit greens and gold. Follows your light or dark setting.',bar:'#151c19',sw:['#0d1210','#151c19','#e6b04a','#e9e7dd']},
+  scriptorium:{label:'Scriptorium',note:'An illuminated manuscript: vellum, ink and oxblood.',bar:'#f3ead6',sw:['#e8dcc2','#f3ead6','#8a2a1c','#2a1d12'],
+    fonts:'family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IM+Fell+English+SC&family=Alegreya+Sans:wght@400;500;700'},
+  starlight:{label:'Starlight',note:'Deep space: indigo, a starfield and cyan.',bar:'#0f1430',sw:['#080b19','#182046','#5ddcff','#e2e8ff'],
+    fonts:'family=Orbitron:wght@600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400'}
+};
+function applyLook(){
+  const k=LOOKS[ui.look]?ui.look:'lantern',L=LOOKS[k],r=document.documentElement;
+  if(k==='lantern')delete r.dataset.look;else r.dataset.look=k;
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content',L.bar);
+  if(L.fonts&&!document.getElementById('font-'+k)){const l=document.createElement('link');l.id='font-'+k;l.rel='stylesheet';l.href=`https://fonts.googleapis.com/css2?${L.fonts}&display=swap`;l.onload=()=>{for(const E of Object.values(ENT))fitIn($(E.pane))};document.head.append(l)}
+}
+$('#cLooks').innerHTML=Object.entries(LOOKS).map(([k,L])=>`<label><input type="radio" name="look" value="${k}"><span class="sw">${L.sw.map(c=>`<i style="background:${c}"></i>`).join('')}</span><b>${L.label}</b><small>${L.note}</small></label>`).join('');
+$('#cLooks').addEventListener('change',e=>{if(e.target.name!=='look')return;ui.look=e.target.value;LS.set('wayfarer.ui',ui);applyLook();fillSize()});
+applyLook();
 $('#cTimes').onchange=e=>{ui.showTimes=e.target.checked;LS.set('wayfarer.ui',ui);renderLog()};
 $('#cReload').onclick=async e=>{
   const b=e.currentTarget;
