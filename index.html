@@ -131,7 +131,7 @@ body.collapsed #side{display:none}
 </style>
 <header id="top">
   <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/><path d="M20 5.5 23.6 20 20 34.5 16.4 20Z" fill="currentColor"/><path d="M5.5 20 20 16.4 34.5 20 20 23.6Z" fill="currentColor" opacity=".45"/><circle cx="20" cy="20" r="2" fill="var(--panel)"/></svg>
-  <h1>Wayfarer<small>v2.11.1</small></h1>
+  <h1>Wayfarer<small>v2.12</small></h1>
   <span id="storyName"></span>
   <button id="usageBtn" title="Tokens and cost for this story"><span id="uTok"></span><span id="uCost"></span></button>
   <button id="findBtn" aria-pressed="false" aria-label="Search the story" title="Search the story"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="lbl">Search</span></button>
@@ -173,7 +173,13 @@ mark.hit.cur{background:var(--gold);color:var(--onacc);box-shadow:0 0 0 2px var(
 .nact{align-items:center;gap:8px}
 .ts{font:400 calc(11.5px*var(--cs)) var(--sans);color:var(--mute);white-space:nowrap}
 .nact .ts{margin-right:auto}
-.rt{display:flex;align-items:center;gap:4px;margin-left:auto}.nact .over{font:500 12px var(--sans);color:var(--mute)}
+.rt{display:flex;align-items:center;gap:4px;margin-left:auto}
+.pact{position:relative;display:inline-flex}
+.pdots{min-height:28px;padding:0 8px;border:0;background:transparent;color:var(--mute);font-size:13px;letter-spacing:1px;opacity:.55}
+.you:hover .pdots,.ooc:hover .pdots,.pdots[aria-expanded=true],.pdots:focus-visible{opacity:1}
+@media(pointer:coarse){.pdots{opacity:.8;min-height:34px}}
+.pact .menu{font-weight:400;white-space:normal}
+.pact .menu button{color:var(--ink);font-size:14px}.pact .menu button.danger{color:var(--red)}.nact .over{font:500 12px var(--sans);color:var(--mute)}
 .nact .dots{min-height:30px;padding:0 10px;border:0;background:transparent;color:var(--mute);font-size:14px;letter-spacing:1px;opacity:.55}
 .nar:hover .dots,.dots[aria-expanded=true],.dots:focus-visible{opacity:1}
 @media(pointer:coarse){.nact .dots{opacity:.8;min-height:36px}}
@@ -427,7 +433,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
 
 <script>
 {
-const VERSION='2.11.1';
+const VERSION='2.12';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
@@ -782,7 +788,9 @@ function msgHTML(m,last){
   if(last&&editingId===m.id){const after=s.msgs.length-1>s.msgs.indexOf(m);
     return `<div class="${cls} editing"><b>Editing your last message</b><textarea id="editBox" aria-label="Edit your message">${esc(m.text)}</textarea>
     <div class="row"><button class="pri" data-esave="1">${after?"Save and redo the Narrator's reply":'Save and send'}</button>${after?'<button data-esave="0" title="Fix the text without changing what the Narrator said">Save text only</button>':''}<button data-ecancel>Cancel</button><span class="hint">Ctrl+Enter saves and redoes, Esc cancels</span></div></div>`}
-  return `<div class="${cls}"><b><span>${who}${m.edited?'<span class="edited">edited</span>':''}</span><span class="rt">${tsHTML(m)}${last?`<button class="editbtn" data-edit="${esc(m.id)}"${busy?' disabled':''}>Edit</button>`:''}</span></b>${esc(m.text)}</div>`;
+  const nx=s.msgs[s.msgs.indexOf(m)+1],withReply=nx&&nx.kind==='dm';
+  const menu=menuId===m.id?`<span class="menu" role="menu"><button role="menuitem" data-pcopy="${esc(m.id)}">Copy text</button><button role="menuitem" class="danger" data-pdel="${esc(m.id)}">Delete message</button>${withReply?`<button role="menuitem" class="danger" data-pdel2="${esc(m.id)}">Delete message and reply</button>`:''}</span>`:'';
+  return `<div class="${cls}"><b><span>${who}${m.edited?'<span class="edited">edited</span>':''}</span><span class="rt">${tsHTML(m)}${last?`<button class="editbtn" data-edit="${esc(m.id)}"${busy?' disabled':''}>Edit</button>`:''}<span class="pact"><button class="dots pdots" data-menu="${esc(m.id)}" aria-expanded="${menuId===m.id}" aria-label="Options for this message"${busy?' disabled':''}>•••</button>${menu}</span></span></b>${esc(m.text)}</div>`;
 }
 function zeroHTML(s){
   return `<div id="zero"><h2>${esc(s.name)}</h2>
@@ -873,19 +881,29 @@ let toastT;function toast(text,ms=2800,action){
   if(action){const b=document.createElement('button');b.textContent=action.label;b.onclick=()=>{t.hidden=true;clearTimeout(toastT);action.fn()};t.append(b)}
   t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,ms);
 }
-// delete a Narrator reply; the latest one also undoes what it changed. Undo puts it back.
-function deleteReply(id){
-  const s=cur(),i=s.msgs.findIndex(m=>m.id===id);if(busy||i<0)return;
-  const m=s.msgs[i],latest=i===s.msgs.length-1,before=s.sumUpTo;
-  if(latest)revertFx(s,m);
-  s.msgs.splice(i,1);if(i<s.sumUpTo)s.sumUpTo--;
-  menuId=null;narEditId=null;save();renderLog();refreshSide();updateBar();
-  toast(latest?'Reply deleted, along with what it changed.':'Reply deleted. What it changed stays as it is.',8000,{label:'Undo',fn:()=>{
+// Delete messages by id. A Narrator reply that is the latest message also undoes what it changed;
+// anything older is removed as text only. Undo puts everything back where it was.
+function deleteMsgs(ids,label){
+  const s=cur();if(busy)return;
+  const idx=ids.map(id=>s.msgs.findIndex(m=>m.id===id)).filter(i=>i>=0).sort((a,b)=>b-a);if(!idx.length)return;
+  const before=s.sumUpTo,removed=[];let undid=false;
+  for(const i of idx){
+    const m=s.msgs[i],latest=i===s.msgs.length-1&&m.kind==='dm';
+    if(latest){revertFx(s,m);undid=true}
+    s.msgs.splice(i,1);removed.push({i,m,latest});
+  }
+  s.sumUpTo=before-idx.filter(i=>i<before).length;
+  if(s.sumUpTo<0)s.sumUpTo=0;
+  if(ids.includes(editingId))editingId=null;if(ids.includes(narEditId))narEditId=null;
+  menuId=null;save();renderLog();refreshSide();updateBar();
+  const hadReply=removed.some(r=>r.m.kind==='dm');
+  toast(`${label} deleted${hadReply?(undid?', along with what it changed.':'. What it changed stays as it is.'):'.'}`,8000,{label:'Undo',fn:()=>{
     if(cur()!==s||busy)return;
-    s.msgs.splice(i,0,m);s.sumUpTo=before;if(latest)applyFx(s,m);
-    save();renderLog();refreshSide();updateBar();
+    for(const r of removed.slice().reverse()){s.msgs.splice(r.i,0,r.m);if(r.latest)applyFx(s,r.m)}
+    s.sumUpTo=before;save();renderLog();refreshSide();updateBar();
   }});
 }
+const deleteReply=id=>deleteMsgs([id],'Reply');
 function startEdit(){const s=cur(),i=lastPlayerIdx(s);if(busy||i<0)return;editingId=s.msgs[i].id;renderLog();const eb=$('#editBox');eb.focus();eb.setSelectionRange(eb.value.length,eb.value.length);eb.scrollIntoView({block:'center'})}
 function saveEdit(resend){
   const s=cur(),i=s.msgs.findIndex(m=>m.id===editingId),eb=$('#editBox');
@@ -1056,7 +1074,7 @@ $('#tabs').addEventListener('click',e=>{const t=e.target.closest('button')?.data
 syncPanelBtn();
 
 /* ---------- log clicks & composer ---------- */
-document.addEventListener('click',e=>{if(menuId&&!e.target.closest('.nact')){menuId=null;renderLog()}});
+document.addEventListener('click',e=>{if(menuId&&!e.target.closest('.nact,.pact')){menuId=null;renderLog()}});
 $('#logIn').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.id==='beginBtn')return begin();
@@ -1071,6 +1089,9 @@ $('#logIn').addEventListener('click',e=>{
   if(b.hasAttribute('data-ncancel')){narEditId=null;renderLog();return}
   if(b.dataset.branch)return branchFrom(b.dataset.branch);
   if(b.dataset.ndel)return deleteReply(b.dataset.ndel);
+  if(b.dataset.pdel){const m=cur().msgs.find(x=>x.id===b.dataset.pdel);return deleteMsgs([b.dataset.pdel],m?.kind==='ooc'?'Out-of-character message':'Message')}
+  if(b.dataset.pdel2){const s=cur(),i=s.msgs.findIndex(x=>x.id===b.dataset.pdel2),nx=s.msgs[i+1];return deleteMsgs(nx&&nx.kind==='dm'?[s.msgs[i].id,nx.id]:[s.msgs[i].id],'Message and reply')}
+  if(b.dataset.pcopy){const m=cur().msgs.find(x=>x.id===b.dataset.pcopy);menuId=null;renderLog();navigator.clipboard?.writeText(m.text).then(()=>toast('Copied.'),()=>toast("Couldn't copy here."));return}
   if(b.dataset.ncopy){const m=cur().msgs.find(x=>x.id===b.dataset.ncopy);menuId=null;renderLog();
     navigator.clipboard?.writeText(m.text.replace(TAG,'').replace(/[ \t]{2,}/g,' ').trim()).then(()=>toast('Copied.'),()=>toast("Couldn't copy here."));return}
   if(b.dataset.esave!=null)return saveEdit(b.dataset.esave==='1');

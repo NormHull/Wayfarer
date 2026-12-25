@@ -1,10 +1,16 @@
-# Wayfarer v2.11.1
+# Wayfarer v2.12
 
 Open-world interactive storytelling with an AI Narrator. Everything runs in your
 browser: stories are saved on each device, and messages go straight from your
 browser to the AI provider you choose. There is no server and no database.
 
-## What's new in v2.11.1
+## What's new in v2.12
+
+- **Delete your own messages:** each of your messages, in or out of character,
+  has a ••• menu with Delete message, Delete message and reply, and Copy text.
+  Undo appears for a few seconds afterwards.
+
+## New in v2.11.1
 
 - **No more zooming on iPhone** when tapping the message box or other text
   boxes: they now stay at 16px or larger on touch screens.
