@@ -1,10 +1,17 @@
-# Wayfarer v2.12
+# Wayfarer v2.13
 
 Open-world interactive storytelling with an AI Narrator. Everything runs in your
 browser: stories are saved on each device, and messages go straight from your
 browser to the AI provider you choose. There is no server and no database.
 
-## What's new in v2.12
+## What's new in v2.13
+
+- **Picture this scene:** in a Narrator reply's ••• menu. Writes a prompt for an
+  image generator that depicts that moment, for ChatGPT-style tools,
+  Midjourney or Stable Diffusion, in landscape, portrait or square, with an
+  optional art style saved per story. Copy it and paste it into your image tool.
+
+## New in v2.12
 
 - **Delete your own messages:** each of your messages, in or out of character,
   has a ••• menu with Delete message, Delete message and reply, and Copy text.

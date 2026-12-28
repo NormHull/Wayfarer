@@ -131,7 +131,7 @@ body.collapsed #side{display:none}
 </style>
 <header id="top">
   <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/><path d="M20 5.5 23.6 20 20 34.5 16.4 20Z" fill="currentColor"/><path d="M5.5 20 20 16.4 34.5 20 20 23.6Z" fill="currentColor" opacity=".45"/><circle cx="20" cy="20" r="2" fill="var(--panel)"/></svg>
-  <h1>Wayfarer<small>v2.12</small></h1>
+  <h1>Wayfarer<small>v2.13</small></h1>
   <span id="storyName"></span>
   <button id="usageBtn" title="Tokens and cost for this story"><span id="uTok"></span><span id="uCost"></span></button>
   <button id="findBtn" aria-pressed="false" aria-label="Search the story" title="Search the story"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="lbl">Search</span></button>
@@ -358,6 +358,8 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
 #uBody td.n,#uBody th.n{text-align:right;white-space:nowrap}
 @media(max-width:520px){#uBody .hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .reload{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+#pOut{font:15px/1.5 var(--sans);min-height:150px}
+@media(max-width:520px){#picDlg .two{grid-template-columns:minmax(0,1fr)}}
 #tOut{font-size:13.5px;margin-top:10px;white-space:pre-wrap}
 .check{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;color:var(--ink)}
 .check input{width:auto}
@@ -396,6 +398,21 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
 
 <div id="toast" role="status" hidden></div>
 
+<dialog id="picDlg">
+  <h2>Picture this scene</h2>
+  <p class="note">A prompt you can paste into an image generator, describing the moment at the end of this reply.</p>
+  <div class="two">
+    <div><label for="pFmt">For</label><select id="pFmt"><option value="plain">ChatGPT, Gemini, Copilot and similar</option><option value="mj">Midjourney</option><option value="sd">Stable Diffusion or Flux (tags)</option></select></div>
+    <div><label for="pShape">Shape</label><select id="pShape"><option value="land">Landscape</option><option value="port">Portrait</option><option value="sq">Square</option></select></div>
+  </div>
+  <label for="pStyle">Art style for this story <span class="hint">(blank: one that suits the genre)</span></label>
+  <input id="pStyle" placeholder="e.g. oil painting, cinematic photo, watercolor, anime">
+  <label for="pOut">Prompt</label>
+  <textarea id="pOut" rows="7" placeholder="Writing…"></textarea>
+  <p class="note" id="pStat" aria-live="polite"></p>
+  <div class="act"><button id="pClose">Close</button><button id="pAgain">Write another</button><button id="pCopy" class="pri">Copy prompt</button></div>
+</dialog>
+
 <dialog id="bookDlg">
   <h2 id="bkTitle">Export as a book</h2>
   <p class="note">A clean, readable copy of the story, with no buttons or tags, to keep, share or print.</p>
@@ -433,7 +450,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
 
 <script>
 {
-const VERSION='2.12';
+const VERSION='2.13';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
@@ -781,7 +798,7 @@ function msgHTML(m,last){
       <div class="row"><button class="pri" data-nsave>Save</button><button data-ncancel>Cancel</button></div></div>`;
     const canBranch=i>=s.sumUpTo-1;
     return `<div class="nar" data-id="${esc(m.id)}">${narHTML(m)}${m.edited?'<span class="edited">edited</span>':''}
-      <div class="nact">${tsHTML(m)}${(()=>{const n=storyWords(m.text),cap=clampWords(s.maxWords);return n>cap?`<span class="over" title="Your limit for this story is ${cap} words. Retry usually fixes it.">${n} words, over your ${cap}-word limit</span>`:''})()}<button class="dots" data-menu="${esc(m.id)}" aria-expanded="${menuId===m.id}" aria-label="Options for this reply"${busy?' disabled':''}>•••</button>${menuId===m.id?`<span class="menu" role="menu"><button role="menuitem" data-nedit="${esc(m.id)}">Edit reply</button><button role="menuitem" data-branch="${esc(m.id)}"${canBranch?'':' disabled title="Not available before the journal was last updated"'}>Branch from here</button><button role="menuitem" data-ncopy="${esc(m.id)}">Copy text</button><button role="menuitem" class="danger" data-ndel="${esc(m.id)}">Delete reply</button></span>`:''}</div></div>`;
+      <div class="nact">${tsHTML(m)}${(()=>{const n=storyWords(m.text),cap=clampWords(s.maxWords);return n>cap?`<span class="over" title="Your limit for this story is ${cap} words. Retry usually fixes it.">${n} words, over your ${cap}-word limit</span>`:''})()}<button class="dots" data-menu="${esc(m.id)}" aria-expanded="${menuId===m.id}" aria-label="Options for this reply"${busy?' disabled':''}>•••</button>${menuId===m.id?`<span class="menu" role="menu"><button role="menuitem" data-nedit="${esc(m.id)}">Edit reply</button><button role="menuitem" data-branch="${esc(m.id)}"${canBranch?'':' disabled title="Not available before the journal was last updated"'}>Branch from here</button><button role="menuitem" data-npic="${esc(m.id)}">Picture this scene</button><button role="menuitem" data-ncopy="${esc(m.id)}">Copy text</button><button role="menuitem" class="danger" data-ndel="${esc(m.id)}">Delete reply</button></span>`:''}</div></div>`;
   }
   if(m.kind==='start')return `<div class="div">The story begins</div>`;
   const s=cur(),who=m.kind==='ooc'?'Out of character':esc(s.char.name||'You'),cls=m.kind==='ooc'?'ooc':'you';
@@ -815,7 +832,7 @@ const toBottom=()=>{logBox.scrollTop=logBox.scrollHeight};
 
 /* ---------- play ---------- */
 let busy=false,ctrl=null;
-const BUSY_IDS=['#contBtn','#retryBtn','#undoBtn','#jSum','#scan-npcs','#scan-places','#scan-threads','#sugBtn'];
+const BUSY_IDS=['#contBtn','#retryBtn','#undoBtn','#jSum','#scan-npcs','#scan-places','#scan-threads','#sugBtn','#pAgain'];
 function setBusy(b){busy=b;$('#sendBtn').hidden=b;$('#stopBtn').hidden=!b;BUSY_IDS.forEach(id=>{const e=$(id);if(e)e.disabled=b});if(!b)for(const k in ENT){const e=$('#scan-'+k);if(e)e.disabled=!on(cur(),k)}$$('.editbtn').forEach(x=>{if(b)x.disabled=true});updateBar()}
 function updateBar(){const s=cur();if(busy)return;$('#sugBtn').disabled=!s.started;const last=s.msgs[s.msgs.length-1];$('#retryBtn').disabled=!last||last.kind!=='dm';$('#undoBtn').disabled=!s.msgs.length;$('#contBtn').disabled=!s.started}
 function refreshSide(){renderYou();for(const k in ENT)renderEnt(k);renderJournal()}
@@ -1089,6 +1106,7 @@ $('#logIn').addEventListener('click',e=>{
   if(b.hasAttribute('data-ncancel')){narEditId=null;renderLog();return}
   if(b.dataset.branch)return branchFrom(b.dataset.branch);
   if(b.dataset.ndel)return deleteReply(b.dataset.ndel);
+  if(b.dataset.npic){menuId=null;renderLog();return openPic(b.dataset.npic)}
   if(b.dataset.pdel){const m=cur().msgs.find(x=>x.id===b.dataset.pdel);return deleteMsgs([b.dataset.pdel],m?.kind==='ooc'?'Out-of-character message':'Message')}
   if(b.dataset.pdel2){const s=cur(),i=s.msgs.findIndex(x=>x.id===b.dataset.pdel2),nx=s.msgs[i+1];return deleteMsgs(nx&&nx.kind==='dm'?[s.msgs[i].id,nx.id]:[s.msgs[i].id],'Message and reply')}
   if(b.dataset.pcopy){const m=cur().msgs.find(x=>x.id===b.dataset.pcopy);menuId=null;renderLog();navigator.clipboard?.writeText(m.text).then(()=>toast('Copied.'),()=>toast("Couldn't copy here."));return}
@@ -1388,8 +1406,65 @@ $('#bkPrint').onclick=()=>{const s=db.stories[bookId];const html=bookHTML(s,{min
   setTimeout(()=>URL.revokeObjectURL(url),60000);
   $('#bkStat').textContent=w?'Opened in a new tab. Choose "Save as PDF" in the print window to keep a PDF.':'Your browser blocked the new tab, so use "Save the book" instead.'};
 
+/* ---------- picture this scene ---------- */
+const SHAPES={land:{ar:'16:9',words:'wide landscape composition, 16:9'},port:{ar:'2:3',words:'tall portrait composition, 2:3'},sq:{ar:'1:1',words:'square composition, 1:1'}};
+const FORMATS={
+  plain:a=>`Write one paragraph of 60 to 110 words in plain natural language, as a single detailed description an image model can follow. Start with the art style and the main subject. End with: "${a.words}."`,
+  mj:a=>`Write one line of vivid comma-separated descriptive phrases (about 40 to 70 words): subject, appearance, action, setting, lighting, mood, style. End the line with exactly " --ar ${a.ar}" and add no other parameters.`,
+  sd:a=>`Write exactly two lines. Line 1 starts with "Prompt: " followed by comma-separated tags in order of importance: subject and appearance, action, setting, lighting, mood, art style, then quality tags such as "highly detailed, sharp focus", ending with "${a.words}". Line 2 starts with "Negative prompt: " followed by comma-separated things to avoid, such as blurry, low quality, extra fingers, deformed hands, text, watermark, signature.`
+};
+let picId=null,picRun=false,picAgain=false;
+function openPic(id){
+  picId=id;const s=cur(),p=ui.pic||{};
+  $('#pFmt').value=p.fmt||'plain';$('#pShape').value=p.shape||'land';$('#pStyle').value=s.imgStyle||'';
+  $('#pOut').value='';$('#pStat').textContent='';$('#picDlg').showModal();writePic();
+}
+async function writePic(){
+  const s=cur(),i=s.msgs.findIndex(m=>m.id===picId);if(i<0)return;
+  if(busy){if(picRun){picAgain=true;ctrl?.abort()}else $('#pStat').textContent='The Narrator is still writing. Try again when the reply has finished.';return}
+  const ch=s.char,clean=t=>t.replace(TAG,'').replace(/[ \t]{2,}/g,' ').trim();
+  // the scene: the chosen reply and a little of what led up to it
+  const recent=s.msgs.slice(Math.max(s.sumUpTo,i-6),i+1).filter(m=>m.text&&(m.kind==='dm'||m.kind==='player'))
+    .map(m=>(m.kind==='dm'?'Narrator: ':'Player character: ')+clean(m.text)).join('\n\n');
+  const people=on(s,'npcs')?s.npcs.filter(e=>e.name.trim()&&e.desc).map(e=>`- ${e.name}: ${e.desc}`).join('\n'):'';
+  const places=on(s,'places')?s.places.filter(e=>e.name.trim()&&e.desc).map(e=>`- ${e.name}: ${e.desc}`).join('\n'):'';
+  const shape=SHAPES[$('#pShape').value]||SHAPES.land,fmt=FORMATS[$('#pFmt').value]||FORMATS.plain,style=$('#pStyle').value.trim();
+  const system=`You write prompts for AI image generators. Each prompt depicts one moment from an interactive story as a single striking image.
+Rules:
+- Show the moment at the very end of the last Narrator passage: who is there, what they are doing, the setting, time of day, lighting, weather, mood, and a clear composition or camera angle.
+- Image generators don't know the story's names, so never use character or place names. Describe people by how they look (rough age, build, hair, clothing, expression) and places by what they look like.
+- Include the player character only if their appearance is known; otherwise frame the scene from their point of view.
+- Never name real people, actors, celebrities, or characters from existing books, films, shows or games, and never ask for the style of a named living artist. If the story borrows such characters, describe them as original people.
+- Keep within mainstream image-generator content rules: no nudity or sexual content, no graphic gore; suggest danger or violence through mood instead. Never sexualize anyone, and show anyone who might be a minor only in wholesome, everyday ways.
+- No text, captions, signs with words, or speech bubbles in the image.
+- Output only the prompt itself, with no title, quotation marks or explanation.`;
+  const user=`Story genre and setting: ${s.genre||'unspecified'}. Tone: ${s.tone||'unspecified'}.
+${s.premise.trim()?`Premise: ${s.premise.trim().slice(0,600)}\n`:''}Art style: ${style||'choose one that suits the genre and tone'}.
+Player character's appearance: ${ch.appearance?.trim()||'not described'}.
+${people?`People in the story (use only those present in the scene):\n${people}\n`:''}${places?`Places in the story:\n${places}\n`:''}
+The story so far, ending with the moment to depict:
+${recent}
+
+${fmt(shape)}`;
+  setBusy(true);picRun=true;$('#pOut').value='';$('#pStat').textContent='Writing a prompt for this scene…';ctrl=new AbortController();
+  try{
+    const out=await callLLM({system,messages:[{role:'user',content:user}],signal:ctrl.signal,maxTokens:500,onText:t=>{$('#pOut').value=t},track:{story:s,kind:'image'}});
+    $('#pOut').value=out.trim().replace(/^["“]|["”]$/g,'');
+    $('#pStat').textContent='Edit it if you like, then copy it into your image generator.';
+  }catch(e){$('#pStat').textContent=e.name==='AbortError'?'':`Couldn't write a prompt: ${e.message}`}
+  picRun=false;setBusy(false);updateBar();
+  if(picAgain){picAgain=false;if($('#picDlg').open)writePic()}
+}
+$('#pAgain').onclick=writePic;
+$('#pClose').onclick=()=>$('#picDlg').close();
+$('#picDlg').addEventListener('close',()=>{picAgain=false;if(picRun)ctrl?.abort()});
+$('#pCopy').onclick=()=>{const t=$('#pOut').value.trim();if(!t)return;navigator.clipboard?.writeText(t).then(()=>{$('#pStat').textContent='Copied. Paste it into your image generator.'},()=>{$('#pOut').select();$('#pStat').textContent="Couldn't copy automatically. The prompt is selected, so copy it from your keyboard or menu."})};
+for(const [id,k] of [['#pFmt','fmt'],['#pShape','shape']])$(id).addEventListener('change',e=>{ui.pic={...(ui.pic||{}),[k]:e.target.value};LS.set('wayfarer.ui',ui);writePic()});
+$('#pStyle').addEventListener('input',e=>{cur().imgStyle=e.target.value;save()});
+$('#pStyle').addEventListener('change',()=>writePic());
+
 /* ---------- usage display ---------- */
-const KIND={story:'Story replies',journal:'Journal updates',scan:'Character, place and thread scans',suggest:'Suggestions'};
+const KIND={story:'Story replies',journal:'Journal updates',scan:'Character, place and thread scans',suggest:'Suggestions',image:'Image prompts'};
 function renderUsagePill(){
   const s=cur(),t=totals(s.usage);
   $('#uTok').textContent=fmtTok(t.i+t.o)+' tokens';
