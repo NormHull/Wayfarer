@@ -131,7 +131,7 @@ body.collapsed #side{display:none}
 </style>
 <header id="top">
   <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/><path d="M20 5.5 23.6 20 20 34.5 16.4 20Z" fill="currentColor"/><path d="M5.5 20 20 16.4 34.5 20 20 23.6Z" fill="currentColor" opacity=".45"/><circle cx="20" cy="20" r="2" fill="var(--panel)"/></svg>
-  <h1>Wayfarer<small>v2.13.1</small></h1>
+  <h1>Wayfarer<small>v2.13.2</small></h1>
   <span id="storyName"></span>
   <button id="usageBtn" title="Tokens and cost for this story"><span id="uTok"></span><span id="uCost"></span></button>
   <button id="findBtn" aria-pressed="false" aria-label="Search the story" title="Search the story"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="lbl">Search</span></button>
@@ -413,7 +413,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
   <input id="pFocus" placeholder="e.g. Mara handing back the letter">
   <label for="pOut">Prompt</label>
   <textarea id="pOut" rows="7" placeholder="Writing…"></textarea>
-  <p class="note" id="pStat" aria-live="polite"></p>
+  <p class="note"><span id="pCount" class="hint" style="float:right"></span><span id="pStat" aria-live="polite"></span></p>
   <div class="act"><button id="pClose">Close</button><button id="pAgain">Write another</button><button id="pCopy" class="pri">Copy prompt</button></div>
 </dialog>
 
@@ -454,7 +454,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
 
 <script>
 {
-const VERSION='2.13.1';
+const VERSION='2.13.2';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
@@ -1416,15 +1416,41 @@ const SHAPES={land:{ar:'16:9',words:'wide landscape composition, 16:9'},port:{ar
 const FORMATS={
   plain:a=>`Write one paragraph of 60 to 110 words in plain natural language, as a single detailed description an image model can follow. Start with the art style and the main subject. End with: "${a.words}."`,
   mj:a=>`Write one line of vivid comma-separated descriptive phrases (about 40 to 70 words): subject, appearance, action, setting, lighting, mood, style. End the line with exactly " --ar ${a.ar}" and add no other parameters.`,
-  sd:a=>`Write exactly two lines. Line 1 starts with "Prompt: " followed by comma-separated tags in order of importance: subject and appearance, action, setting, lighting, mood, art style, then quality tags such as "highly detailed, sharp focus", ending with "${a.words}". Line 2 starts with "Negative prompt: " followed by comma-separated things to avoid, such as blurry, low quality, extra fingers, deformed hands, text, watermark, signature.`
+  sd:a=>`Write exactly two lines. Line 1 starts with "Prompt: " followed by comma-separated tags in order of importance: subject and appearance, action, setting, lighting, mood, art style, then quality tags such as "highly detailed, sharp focus", ending with "${a.words}". Line 2 starts with "Negative prompt: " followed by comma-separated things to avoid, such as blurry, low quality, extra fingers, deformed hands, text, watermark, signature. Keep both lines together to 120 words or fewer.`
 };
 let picId=null,picRun=false,picAgain=false;
+// image prompts are capped at 150 words; anything longer is trimmed at the last clean break that fits
+const PIC_MAX=150,wc=t=>(t.trim().match(/\S+/g)||[]).length;
+function cutWords(t,n,breaks){
+  const w=t.trim().split(/\s+/);if(w.length<=n)return t.trim();
+  let cut=w.slice(0,n).join(' ');
+  const i=Math.max(...breaks.map(b=>cut.lastIndexOf(b)));
+  if(i>cut.length*0.6)cut=cut.slice(0,i+1);
+  return cut.replace(/[,;:\s]+$/,'').trim();
+}
+function capPic(t,fmt,shape){
+  t=t.trim();if(wc(t)<=PIC_MAX)return t;
+  if(fmt==='mj'){
+    const m=t.match(/\s*(--ar\s*\S+.*)$/),tail=m?m[1].trim():`--ar ${shape.ar}`,body=m?t.slice(0,m.index):t;
+    return cutWords(body,PIC_MAX-wc(tail),[',',';','.']).replace(/[,.;]$/,'')+' '+tail;
+  }
+  if(fmt==='sd'){
+    const lines=t.split(/\n+/),neg=lines.find(l=>/^negative prompt:/i.test(l))||'',pos=lines.filter(l=>l!==neg).join(' ');
+    const negC=cutWords(neg,40,[',']),room=PIC_MAX-wc(negC);
+    return cutWords(pos,room,[','])+(negC?'\n'+negC:'');
+  }
+  const end=shape.words[0].toUpperCase()+shape.words.slice(1)+'.';
+  const body=t.toLowerCase().includes(shape.ar)?t.replace(new RegExp('[^.!?]*'+shape.ar.replace(':','\\:')+'[^.!?]*[.!?]?\\s*$'),'').trim():t;
+  let c=cutWords(body,PIC_MAX-wc(end),['.','!','?']);if(!/[.!?]$/.test(c))c+='.';
+  return c+' '+end;
+}
+function picCount(){const n=wc($('#pOut').value),el=$('#pCount');el.textContent=`${n} / ${PIC_MAX} words`;el.style.color=n>PIC_MAX?'var(--red)':''}
 function openPic(id){
   picId=id;const s=cur(),p=ui.pic||{};
   $('#pFmt').value=p.fmt||'plain';$('#pShape').value=p.shape||'land';$('#pStyle').value=s.imgStyle||'';
   const m=s.msgs.find(x=>x.id===id),txt=m?m.text.replace(TAG,'').replace(/\*+/g,'').replace(/\s+/g,' ').trim():'';
   $('#pScene').textContent=txt.length>260?'…'+txt.slice(-260):txt;$('#pFocus').value='';
-  $('#pOut').value='';$('#pStat').textContent='';$('#picDlg').showModal();writePic();
+  $('#pOut').value='';$('#pStat').textContent='';picCount();$('#picDlg').showModal();writePic();
 }
 async function writePic(){
   const s=cur(),i=s.msgs.findIndex(m=>m.id===picId);if(i<0)return;
@@ -1448,6 +1474,7 @@ Rules:
 - Include time of day, lighting, weather, mood and a clear composition or camera angle, all consistent with the moment.
 - No text, captions, signs with words, or speech bubbles in the image.
 - Before answering, check that every person, place and action in your prompt comes from the moment or what led up to it.
+- Hard limit: the whole prompt must be 150 words or fewer, everything included. Never go over.
 - Output only the prompt itself, with no title, quotation marks or explanation.`;
   const user=`THE MOMENT TO DEPICT (the image must show this):
 ${moment}
@@ -1461,9 +1488,10 @@ Art style: ${style||'choose one that suits the genre and tone'}.
 ${fmt(shape)}`;
   setBusy(true);picRun=true;$('#pOut').value='';$('#pStat').textContent='Writing a prompt for this scene…';ctrl=new AbortController();
   try{
-    const out=await callLLM({system,messages:[{role:'user',content:user}],signal:ctrl.signal,maxTokens:500,temp:Math.min(+settings.temp,0.6),onText:t=>{$('#pOut').value=t},track:{story:s,kind:'image'}});
-    $('#pOut').value=out.trim().replace(/^["“]|["”]$/g,'');
-    $('#pStat').textContent='Edit it if you like, then copy it into your image generator.';
+    const out=await callLLM({system,messages:[{role:'user',content:user}],signal:ctrl.signal,maxTokens:350,temp:Math.min(+settings.temp,0.6),onText:t=>{$('#pOut').value=t;picCount()},track:{story:s,kind:'image'}});
+    const raw=out.trim().replace(/^["“]|["”]$/g,''),capped=capPic(raw,$('#pFmt').value,shape);
+    $('#pOut').value=capped;picCount();
+    $('#pStat').textContent=capped!==raw?`Trimmed to fit the ${PIC_MAX}-word limit. Edit it if you like, then copy it.`:'Edit it if you like, then copy it into your image generator.';
   }catch(e){$('#pStat').textContent=e.name==='AbortError'?'':`Couldn't write a prompt: ${e.message}`}
   picRun=false;setBusy(false);updateBar();
   if(picAgain){picAgain=false;if($('#picDlg').open)writePic()}
@@ -1476,6 +1504,7 @@ for(const [id,k] of [['#pFmt','fmt'],['#pShape','shape']])$(id).addEventListener
 $('#pStyle').addEventListener('input',e=>{cur().imgStyle=e.target.value;save()});
 $('#pStyle').addEventListener('change',()=>writePic());
 $('#pFocus').addEventListener('change',()=>writePic());
+$('#pOut').addEventListener('input',picCount);
 
 /* ---------- usage display ---------- */
 const KIND={story:'Story replies',journal:'Journal updates',scan:'Character, place and thread scans',suggest:'Suggestions',image:'Image prompts'};

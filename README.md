@@ -1,10 +1,23 @@
-# Wayfarer v2.13
+# Wayfarer v2.13.2
 
 Open-world interactive storytelling with an AI Narrator. Everything runs in your
 browser: stories are saved on each device, and messages go straight from your
 browser to the AI provider you choose. There is no server and no database.
 
-## What's new in v2.13
+## What's new in v2.13.2
+
+- **150-word cap on image prompts:** the prompt-writer is told the limit, and
+  anything longer is trimmed at a clean break, keeping the shape and
+  Midjourney or negative-prompt endings. A word count shows under the prompt.
+
+## New in v2.13.1
+
+- **Picture this scene sticks to the moment:** the chosen passage now leads the
+  request, the premise is no longer sent, and character and place lists are
+  used only for appearances. A preview shows which passage is being pictured,
+  and an optional Focus on box lets you steer it.
+
+## New in v2.13
 
 - **Picture this scene:** in a Narrator reply's ••• menu. Writes a prompt for an
   image generator that depicts that moment, for ChatGPT-style tools,
