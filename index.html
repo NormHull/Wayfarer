@@ -131,7 +131,7 @@ body.collapsed #side{display:none}
 </style>
 <header id="top">
   <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/><path d="M20 5.5 23.6 20 20 34.5 16.4 20Z" fill="currentColor"/><path d="M5.5 20 20 16.4 34.5 20 20 23.6Z" fill="currentColor" opacity=".45"/><circle cx="20" cy="20" r="2" fill="var(--panel)"/></svg>
-  <h1>Wayfarer<small>v2.13.2</small></h1>
+  <h1>Wayfarer<small>v2.14</small></h1>
   <span id="storyName"></span>
   <button id="usageBtn" title="Tokens and cost for this story"><span id="uTok"></span><span id="uCost"></span></button>
   <button id="findBtn" aria-pressed="false" aria-label="Search the story" title="Search the story"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="lbl">Search</span></button>
@@ -361,6 +361,13 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
 #pOut{font:15px/1.5 var(--sans);min-height:150px}
 #pScene{margin:6px 0 4px;padding:8px 12px;border-left:3px solid var(--gold);background:var(--panel2);border-radius:0 8px 8px 0;font:italic 14px/1.45 var(--serif);color:var(--mute);max-height:6.4em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
 @media(max-width:520px){#picDlg .two{grid-template-columns:minmax(0,1fr)}}
+#trText{font:14px/1.45 var(--sans);min-height:180px}
+.trrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.trrow select{width:auto;flex:none}
+#trPrev{margin-top:12px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.trp{font:14px/1.45 var(--serif);margin:0 0 8px;white-space:pre-wrap}.trp b{display:block;font:600 11.5px var(--sans);color:var(--mute)}
+.trp.you{border-left:3px solid var(--gold);padding-left:8px}.trp.you b{color:var(--gold)}
+.pbar{height:10px;background:var(--panel2);border-radius:9px;overflow:hidden;margin:10px 0}.pbar i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
 #tOut{font-size:13.5px;margin-top:10px;white-space:pre-wrap}
 .check{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;color:var(--ink)}
 .check input{width:auto}
@@ -398,6 +405,32 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
 </dialog>
 
 <div id="toast" role="status" hidden></div>
+
+<dialog id="trDlg">
+  <h2>Import a transcript</h2>
+  <div id="trStep1">
+    <p class="note">Bring in a role-play you played somewhere else. Paste it below or choose a text file. Wayfarer works out who said what, writes the journal, and fills in your character and the people, places and threads.</p>
+    <label for="trName">Story name <span class="hint">(blank: one is suggested)</span></label><input id="trName" placeholder="e.g. The Riverbend Bard">
+    <label for="trText">Transcript</label>
+    <textarea id="trText" rows="9" placeholder="Paste the whole conversation here…"></textarea>
+    <div class="addrow" style="align-items:center;flex-wrap:wrap"><input type="file" id="trFile" accept=".txt,.md,.markdown,.text,text/plain,text/markdown" hidden><button type="button" id="trPick">Choose a text file</button><span class="hint" id="trFileName"></span></div>
+    <p class="note" id="trStat1" aria-live="polite"></p>
+    <div class="act"><button id="trCancel1">Cancel</button><button id="trNext" class="pri">Next</button></div>
+  </div>
+  <div id="trStep2" hidden>
+    <p class="note" id="trFound" aria-live="polite"></p>
+    <div id="trSpk"></div>
+    <div id="trPrev"></div>
+    <p class="note" id="trCost"></p>
+    <div class="act"><button id="trCancel2">Cancel</button><button id="trBack">Back</button><button id="trBuild" class="pri">Build the story</button></div>
+  </div>
+  <div id="trStep3" hidden>
+    <p id="trProg" aria-live="polite"></p>
+    <div class="pbar"><i id="trBar"></i></div>
+    <p class="note" id="trStat3" aria-live="polite"></p>
+    <div class="act"><button id="trStop">Stop</button></div>
+  </div>
+</dialog>
 
 <dialog id="picDlg">
   <h2>Picture this scene</h2>
@@ -446,6 +479,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
   <p class="note" id="impStat" aria-live="polite"></p>
   <div class="act">
     <input type="file" id="impFile" accept=".json,application/json" multiple hidden><button type="button" id="impBtn">Import</button>
+    <button type="button" id="trOpen">Import a transcript</button>
     <button id="expAll">Export all</button>
     <button id="newStory">New story</button>
     <button id="stClose" class="pri">Close</button>
@@ -454,7 +488,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
 
 <script>
 {
-const VERSION='2.13.2';
+const VERSION='2.14';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
@@ -700,7 +734,7 @@ function recordUsage(story,kind,u,inChars,outText){
   const call={t:Date.now(),k:kind,p:settings.provider,m:settings.model.trim(),i:gi?u.i:Math.ceil(inChars/4),o:go?u.o:Math.ceil(outText.length/4)};
   if(u.cr)call.cr=u.cr;if(u.cw)call.cw=u.cw;if(!gi||!go)call.e=1;if(u.cost!=null&&isFinite(u.cost))call.rc=+u.cost;
   if(!call.i&&!call.o)return;
-  story.usage.push(call);save();renderUsagePill();if($('#usageDlg').open)renderUsage();
+  story.usage.push(call);save(story===cur());renderUsagePill();if($('#usageDlg').open)renderUsage();
 }
 
 /* ---------- LLM call ---------- */
@@ -1472,6 +1506,8 @@ Rules:
 - The player character appears only if they are present in the moment. Don't make them the centre of the picture unless the moment is about them; showing them from behind or at the edge of the frame often works best.
 - Image generators don't know the story's names, so never use character or place names. Describe people by how they look (rough age, build, hair, clothing, expression) and places by what they look like.
 - Include time of day, lighting, weather, mood and a clear composition or camera angle, all consistent with the moment.
+- Never name real people, actors, celebrities, or characters from existing books, films, shows or games, and never ask for the style of a named living artist. If the story borrows such characters, describe them as original people.
+- Keep within mainstream image-generator content rules: no nudity or sexual content, no graphic gore; suggest danger or violence through mood instead. Never sexualize anyone, and show anyone who might be a minor only in wholesome, everyday ways.
 - No text, captions, signs with words, or speech bubbles in the image.
 - Before answering, check that every person, place and action in your prompt comes from the moment or what led up to it.
 - Hard limit: the whole prompt must be 150 words or fewer, everything included. Never go over.
@@ -1506,8 +1542,158 @@ $('#pStyle').addEventListener('change',()=>writePic());
 $('#pFocus').addEventListener('change',()=>writePic());
 $('#pOut').addEventListener('input',picCount);
 
+/* ---------- import a transcript ---------- */
+// Speaker labels people use in copied role-plays and chat exports
+const YOU_RX=/^(you|me|i|user|human|player|myself|my character)$/i;
+const NAR_RX=/^(assistant|ai|bot|model|claude|chatgpt|gpt|gpt[\s-]?\d.*|gemini|copilot|grok|llama|mistral|deepseek|narrator|storyteller|dm|gm|game ?master|dungeon ?master|story)$/i;
+function labelOf(line){
+  let m=line.match(/^\s*#{1,4}\s*([A-Za-z][\w .'’-]{0,29}?)\s*:?\s*$/)||line.match(/^\s*(?:\*\*|__)([A-Za-z][\w .'’-]{0,29}?)(?:\*\*|__)\s*$/);
+  if(m)return {label:m[1].trim(),rest:''};
+  m=line.match(/^\s*(?:\*\*|__)?\s*([A-Za-z][\w .'’-]{0,29}?)\s*(?:\*\*|__)?\s*[:：]\s*(?:\*\*|__)?\s?(.*)$/);
+  if(!m)return null;
+  const label=m[1].trim().replace(/\s+said$/i,'');
+  if(!label||label.split(/\s+/).length>4)return null;
+  return {label,rest:m[2]};
+}
+function scanSpeakers(text){
+  const map=new Map();let order=0;
+  for(const line of text.split('\n')){const l=labelOf(line);if(!l)continue;const k=l.label.toLowerCase();
+    const e=map.get(k)||{label:l.label,key:k,count:0,first:order++};e.count++;map.set(k,e)}
+  let list=[...map.values()].filter(e=>e.count>=2||YOU_RX.test(e.label)||NAR_RX.test(e.label)).sort((a,b)=>b.count-a.count).slice(0,8);
+  for(const e of list)e.role=YOU_RX.test(e.label)?'you':NAR_RX.test(e.label)?'nar':'text';
+  // fill a missing role from the most frequent unrecognised label (often the character's own name)
+  const hasY=list.some(e=>e.role==='you'),hasN=list.some(e=>e.role==='nar'),other=list.filter(e=>e.role==='text');
+  if(!hasY&&!hasN&&other.length>=2){const [a,b]=other.slice(0,2).sort((x,y)=>x.first-y.first);a.role='you';b.role='nar'}  // the one who speaks first is usually the player
+  else if(!hasY&&other.length)other[0].role='you';
+  else if(!hasN&&other.length)other[0].role='nar';
+  return list;
+}
+function buildTurns(text,speakers){
+  const roles=Object.fromEntries(speakers.map(e=>[e.key,e.role])),turns=[];let cur=null;
+  for(const line of text.split('\n')){
+    const l=labelOf(line),role=l&&roles[l.label.toLowerCase()];
+    if(role==='you'||role==='nar'){if(cur)turns.push(cur);cur={role,lines:[l.rest]}}
+    else (cur??=(turns.length?turns.pop():{role:'nar',lines:[]})).lines.push(line);
+  }
+  if(cur)turns.push(cur);
+  const out=[];
+  for(const t of turns){const txt=t.lines.join('\n').replace(/\n{3,}/g,'\n\n').trim();if(!txt)continue;
+    const last=out[out.length-1];if(last&&last.role===t.role)last.text+='\n\n'+txt;else out.push({role:t.role,text:txt})}
+  return out;
+}
+const toMsg=t=>{
+  if(t.role==='nar')return {id:uid(),role:'assistant',kind:'dm',text:t.text};
+  const ooc=/^\(?\s*ooc\b/i.test(t.text);
+  return {id:uid(),role:'user',kind:ooc?'ooc':'player',text:ooc?t.text.replace(/^\(?\s*ooc\s*[:\-)]?\s*/i,'').replace(/\)\s*$/,'').trim():t.text};
+};
+let tr=null;
+function trShow(n){for(const i of [1,2,3])$('#trStep'+i).hidden=i!==n}
+function openTranscript(){if(busy)return;tr=null;$('#trText').value='';$('#trName').value='';$('#trFileName').textContent='';$('#trStat1').textContent='';trShow(1);$('#storiesDlg').close();$('#trDlg').showModal();$('#trText').focus()}
+$('#trOpen').onclick=openTranscript;
+$('#trPick').onclick=()=>$('#trFile').click();
+$('#trFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{$('#trText').value=await f.text();$('#trFileName').textContent=f.name;if(!$('#trName').value.trim())$('#trName').value=f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim()}
+  catch{$('#trStat1').textContent="Couldn't read that file. Try copying its text and pasting it instead."}};
+for(const id of ['#trCancel1','#trCancel2'])$(id).onclick=()=>$('#trDlg').close();
+$('#trBack').onclick=()=>trShow(1);
+$('#trNext').onclick=()=>{
+  const text=$('#trText').value.replace(/\r\n?/g,'\n').trim();
+  if(text.length<200){$('#trStat1').textContent='Paste the whole role-play (or choose a file) first.';return}
+  tr={text,speakers:scanSpeakers(text)};trShow(2);renderTrSpeakers();
+};
+function renderTrSpeakers(){
+  const sp=tr.speakers;
+  $('#trSpk').innerHTML=sp.length?sp.map((e,i)=>`<div class="trrow"><span><b>${esc(e.label)}</b> <span class="hint">${e.count} time${e.count===1?'':'s'}</span></span><select data-i="${i}" aria-label="Who is ${esc(e.label)}?"><option value="you"${e.role==='you'?' selected':''}>You</option><option value="nar"${e.role==='nar'?' selected':''}>Narrator</option><option value="text"${e.role==='text'?' selected':''}>Part of the text</option></select></div>`).join(''):'';
+  renderTrPreview();
+}
+function renderTrPreview(){
+  const sp=tr.speakers,hasRoles=sp.some(e=>e.role==='you')&&sp.some(e=>e.role==='nar');
+  tr.turns=hasRoles?buildTurns(tr.text,sp):null;
+  const keep=Math.max(4,+settings.keep||12),chars=tr.text.length;
+  if(!tr.turns){
+    $('#trFound').textContent=sp.length?'Choose which label is you and which is the Narrator.':'No speaker labels found. The whole transcript will be condensed into the journal, and the story will carry on from where it ended.';
+    $('#trPrev').innerHTML='';
+  }else{
+    const nY=tr.turns.filter(t=>t.role==='you').length,nN=tr.turns.length-nY;
+    $('#trFound').textContent=`Found ${tr.turns.length} messages: ${nY} from you and ${nN} from the Narrator. The last ${Math.min(keep,tr.turns.length)} stay word for word; everything before them is condensed into the journal.`;
+    $('#trPrev').innerHTML=tr.turns.slice(0,6).map(t=>`<div class="trp ${t.role}"><b>${t.role==='you'?'You':'Narrator'}</b>${esc(t.text.length>220?t.text.slice(0,220)+'…':t.text)}</div>`).join('')+(tr.turns.length>6?`<p class="hint">…and ${tr.turns.length-6} more.</p>`:'');
+  }
+  const pr=priceFor(settings.provider,settings.model),tok=Math.round(chars/4*1.25+2500);
+  const cost=pr?(tok*(pr.in)+4000*pr.out)/1e6:null;
+  $('#trCost').textContent=`Reading it takes about ${fmtTok(tok)} tokens${cost!=null?`, roughly ${fmtUSD(cost)} with ${settings.model||'your model'}`:''}. Nothing is created until it finishes.`;
+}
+$('#trSpk').addEventListener('change',e=>{const i=+e.target.dataset.i;if(!isNaN(i)){tr.speakers[i].role=e.target.value;renderTrPreview()}});
+function parseJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)return null;const raw=t.slice(a,b+1);
+  try{return JSON.parse(raw)}catch{try{return JSON.parse(raw.replace(/,\s*([}\]])/g,'$1'))}catch{return null}}}
+function trProgress(done,total,label){$('#trProg').textContent=label;$('#trBar').style.width=`${Math.round(done/total*100)}%`}
+$('#trBuild').onclick=async()=>{
+  if(busy||!tr)return;
+  const s=newStory(($('#trName').value.trim())||'Imported story');s.started=true;s.imported=Date.now();
+  const keep=Math.max(4,+settings.keep||12);
+  let msgs,cut;
+  if(tr.turns){msgs=tr.turns.map(toMsg);cut=Math.max(0,msgs.length-keep)}
+  else{ // no speakers: keep the final passage as where the Narrator left off, condense the rest
+    const paras=tr.text.split(/\n{2,}/);let tail='';while(paras.length&&(tail.length<600||!tail))tail=paras.pop()+(tail?'\n\n'+tail:'');
+    msgs=[{id:uid(),role:'assistant',kind:'dm',text:tail.trim()}];cut=0;tr.restForJournal=paras.join('\n\n');
+  }
+  const line=m=>(m.role==='assistant'?'Narrator: ':m.kind==='ooc'?'Player (out of character): ':'Player: ')+m.text.replace(TAG,'');
+  const older=tr.turns?msgs.slice(0,cut).map(line).join('\n\n'):(tr.restForJournal||'');
+  const chunks=[];for(let i=0;i<older.length;){let j=Math.min(older.length,i+20000);if(j<older.length){const k=older.lastIndexOf('\n\n',j);if(k>i+8000)j=k}chunks.push(older.slice(i,j));i=j}
+  const total=chunks.length+1;let summary='';
+  trShow(3);$('#trStat3').textContent='';setBusy(true);ctrl=new AbortController();
+  try{
+    for(let c=0;c<chunks.length;c++){
+      trProgress(c,total,`Writing the journal: part ${c+1} of ${chunks.length}…`);
+      summary=(await callLLM({system:'You are the meticulous chronicler of an interactive story. You write compact, factual journals that let the Narrator continue the story seamlessly.',
+        messages:[{role:'user',content:`Current journal:\n${summary||'(empty)'}\n\nNew events since then (transcript):\n${chunks[c]}\n\nWrite the complete updated journal. Keep every fact needed to continue: where the player has been and is now, people met and their relationship to the player, promises, debts, secrets, rumors and open threads, and how the latest scene stands. Use short headed sections and bullet points. Drop flavor text. At most about 600 words.`}],
+        signal:ctrl.signal,maxTokens:1500,temp:0.3,track:{story:s,kind:'import'}})).trim();
+    }
+    trProgress(chunks.length,total,'Filling in your character, the people, places and threads…');
+    const recent=msgs.slice(cut).map(line).join('\n\n'),tail=recent.length>24000?'…'+recent.slice(-24000):recent;
+    const out=await callLLM({system:'You are the chronicler of an interactive story. You record precisely what the story says and invent nothing.',
+      messages:[{role:'user',content:`Here is a role-play story: a journal of the earlier parts, then the latest part word for word. Lines marked "Player:" are the player character's; lines marked "Narrator:" are everything else.
+
+Journal of earlier parts:
+${summary||'(none)'}
+
+Latest part:
+${tail}
+
+Fill in this JSON object describing the story as it stands at the end. Use only what the story supports, and "" or [] where it says nothing. Never list the player character under "characters". Reply with the JSON only.
+{"title":"a short evocative story title","genre":"genre and setting in a few words","tone":"a few words","premise":"2 to 4 sentences: the world and the situation the story started from",
+"player":{"name":"","appearance":"","personality":"","background":"","goals":"what they want now","inventory":["item"],"money":0,"currency":"coins"},
+"characters":[{"name":"","description":"one sentence: who they are and where they can be found","feelings":"a short phrase: how they feel about the player character and why"}],
+"places":[{"name":"","description":"one sentence: what it is, where it is, what stands out"}],
+"threads":[{"name":"","description":"one sentence: what it is about and where it stands","status":"open or resolved"}]}`}],
+      signal:ctrl.signal,maxTokens:3000,temp:0.2,track:{story:s,kind:'import'}});
+    const j=parseJSON(out)||{};const str=v=>typeof v==='string'?v.trim():'';
+    if(!$('#trName').value.trim()&&str(j.title))s.name=str(j.title);
+    if(str(j.genre))s.genre=str(j.genre);if(str(j.tone))s.tone=str(j.tone);s.premise=str(j.premise);
+    const p=j.player||{},ch=s.char;
+    for(const k of ['name','appearance','personality','background','goals'])ch[k]=str(p[k]);
+    ch.inv=Array.isArray(p.inventory)?p.inventory.map(str).filter(Boolean):[];
+    ch.money=isFinite(+p.money)?Math.max(0,+p.money):0;ch.currency=str(p.currency)||'coins';
+    const arr=v=>Array.isArray(v)?v:[];
+    for(const c of arr(j.characters))if(str(c?.name)&&str(c.name).toLowerCase()!==ch.name.toLowerCase())upsertEnt(s,'npcs',str(c.name),{desc:str(c.description),rel:str(c.feelings)});
+    for(const c of arr(j.places))if(str(c?.name))upsertEnt(s,'places',str(c.name),{desc:str(c.description)});
+    for(const c of arr(j.threads))if(str(c?.name))upsertEnt(s,'threads',str(c.name),{desc:str(c.description),status:/resol|done|closed|complete|fail|abandon/i.test(str(c.status))?'resolved':'open'});
+    s.msgs=msgs;s.sumUpTo=cut;s.summary=summary;s.updated=Date.now();
+    for(const st of Object.values(db.stories))if(pristine(st))delete db.stories[st.id];  // drop an untouched starter story
+    db.stories[s.id]=s;trProgress(total,total,'Done.');
+    setBusy(false);$('#trDlg').close();switchTo(s.id);save(false);
+    toast(`Imported “${s.name}”: ${msgs.length} message${msgs.length===1?'':'s'}${summary?', with the earlier story in the journal':''}. Check the You, Characters, Places and Threads tabs.`,9000);
+    if(!j.player)toast("Imported, but the character and lists couldn't be filled in automatically. Use the “Find … in the story so far” buttons to try again.",9000);
+  }catch(e){
+    setBusy(false);
+    if(e.name==='AbortError'){trShow(2);$('#trCost').textContent='Stopped. Nothing was created.'}
+    else{$('#trStat3').textContent=`Couldn't finish: ${e.message} Nothing was created.`;$('#trProg').textContent='Stopped.'}
+  }
+};
+$('#trStop').onclick=()=>ctrl?.abort();
+$('#trDlg').addEventListener('cancel',e=>{if(busy)e.preventDefault()});
+
 /* ---------- usage display ---------- */
-const KIND={story:'Story replies',journal:'Journal updates',scan:'Character, place and thread scans',suggest:'Suggestions',image:'Image prompts'};
+const KIND={story:'Story replies',journal:'Journal updates',scan:'Character, place and thread scans',suggest:'Suggestions',image:'Image prompts',import:'Transcript import'};
 function renderUsagePill(){
   const s=cur(),t=totals(s.usage);
   $('#uTok').textContent=fmtTok(t.i+t.o)+' tokens';

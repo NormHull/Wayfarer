@@ -1,10 +1,18 @@
-# Wayfarer v2.13.2
+# Wayfarer v2.14
 
 Open-world interactive storytelling with an AI Narrator. Everything runs in your
 browser: stories are saved on each device, and messages go straight from your
 browser to the AI provider you choose. There is no server and no database.
 
-## What's new in v2.13.2
+## What's new in v2.14
+
+- **Import a transcript:** in Stories, bring in a role-play played elsewhere by
+  pasting it or choosing a text file. Wayfarer finds who said what (you choose
+  which label is you and which is the Narrator), condenses the older part into
+  the journal, keeps the latest messages word for word, and fills in your
+  character, inventory, characters, places and threads.
+
+## New in v2.13.2
 
 - **150-word cap on image prompts:** the prompt-writer is told the limit, and
   anything longer is trimmed at a clean break, keeping the shape and
