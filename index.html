@@ -131,7 +131,7 @@ body.collapsed #side{display:none}
 </style>
 <header id="top">
   <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/><path d="M20 5.5 23.6 20 20 34.5 16.4 20Z" fill="currentColor"/><path d="M5.5 20 20 16.4 34.5 20 20 23.6Z" fill="currentColor" opacity=".45"/><circle cx="20" cy="20" r="2" fill="var(--panel)"/></svg>
-  <h1>Wayfarer<small>v2.13</small></h1>
+  <h1>Wayfarer<small>v2.13.1</small></h1>
   <span id="storyName"></span>
   <button id="usageBtn" title="Tokens and cost for this story"><span id="uTok"></span><span id="uCost"></span></button>
   <button id="findBtn" aria-pressed="false" aria-label="Search the story" title="Search the story"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="lbl">Search</span></button>
@@ -359,6 +359,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
 @media(max-width:520px){#uBody .hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .reload{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 #pOut{font:15px/1.5 var(--sans);min-height:150px}
+#pScene{margin:6px 0 4px;padding:8px 12px;border-left:3px solid var(--gold);background:var(--panel2);border-radius:0 8px 8px 0;font:italic 14px/1.45 var(--serif);color:var(--mute);max-height:6.4em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
 @media(max-width:520px){#picDlg .two{grid-template-columns:minmax(0,1fr)}}
 #tOut{font-size:13.5px;margin-top:10px;white-space:pre-wrap}
 .check{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;color:var(--ink)}
@@ -400,13 +401,16 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
 
 <dialog id="picDlg">
   <h2>Picture this scene</h2>
-  <p class="note">A prompt you can paste into an image generator, describing the moment at the end of this reply.</p>
+  <p class="note">A prompt you can paste into an image generator, showing the moment at the end of this reply:</p>
+  <blockquote id="pScene"></blockquote>
   <div class="two">
     <div><label for="pFmt">For</label><select id="pFmt"><option value="plain">ChatGPT, Gemini, Copilot and similar</option><option value="mj">Midjourney</option><option value="sd">Stable Diffusion or Flux (tags)</option></select></div>
     <div><label for="pShape">Shape</label><select id="pShape"><option value="land">Landscape</option><option value="port">Portrait</option><option value="sq">Square</option></select></div>
   </div>
   <label for="pStyle">Art style for this story <span class="hint">(blank: one that suits the genre)</span></label>
   <input id="pStyle" placeholder="e.g. oil painting, cinematic photo, watercolor, anime">
+  <label for="pFocus">Focus on <span class="hint">(optional, just for this picture)</span></label>
+  <input id="pFocus" placeholder="e.g. Mara handing back the letter">
   <label for="pOut">Prompt</label>
   <textarea id="pOut" rows="7" placeholder="Writing…"></textarea>
   <p class="note" id="pStat" aria-live="polite"></p>
@@ -450,7 +454,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
 
 <script>
 {
-const VERSION='2.13';
+const VERSION='2.13.1';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
@@ -700,7 +704,8 @@ function recordUsage(story,kind,u,inChars,outText){
 }
 
 /* ---------- LLM call ---------- */
-async function callLLM({system,messages,onText,signal,maxTokens,lite,track}){
+async function callLLM({system,messages,onText,signal,maxTokens,lite,track,temp}){
+  const T=temp??+settings.temp;
   const P=PRESETS[settings.provider]||PRESETS.custom,base=(settings.base||P.base).trim().replace(/\/+$/,'');
   if(!base)throw new Error('Add the API address in Settings.');
   if(!settings.model.trim())throw new Error('Choose a model in Settings first.');
@@ -711,12 +716,12 @@ async function callLLM({system,messages,onText,signal,maxTokens,lite,track}){
     url=base+'/v1/messages';
     Object.assign(headers,{'x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'});
     body={model:settings.model.trim(),max_tokens:mt,system,messages,stream:true};
-    if(!lite)body.temperature=+settings.temp;
+    if(!lite)body.temperature=T;
   }else{
     url=base+'/chat/completions';
     if(apiKey)headers.authorization='Bearer '+apiKey;
     body={model:settings.model.trim(),messages:[{role:'system',content:system},...messages],stream:true};
-    if(!lite){body.temperature=+settings.temp;body[settings.provider==='openai'?'max_completion_tokens':'max_tokens']=mt;body.stream_options={include_usage:true};if(settings.provider==='openrouter')body.usage={include:true}}
+    if(!lite){body.temperature=T;body[settings.provider==='openai'?'max_completion_tokens':'max_tokens']=mt;body.stream_options={include_usage:true};if(settings.provider==='openrouter')body.usage={include:true}}
   }
   let res;
   try{res=await fetch(url,{method:'POST',headers,body:JSON.stringify(body),signal})}
@@ -724,7 +729,7 @@ async function callLLM({system,messages,onText,signal,maxTokens,lite,track}){
   if(!res.ok){
     let t='';try{t=await res.text()}catch{}
     let m=t;try{const j=JSON.parse(t);m=j.error?.message||j.message||t}catch{}
-    if(res.status===400&&!lite&&/temperature|max_tokens|max_completion|stream_options|usage|unsupported|unrecognized|unknown/i.test(m))return callLLM({system,messages,onText,signal,maxTokens,lite:true,track});
+    if(res.status===400&&!lite&&/temperature|max_tokens|max_completion|stream_options|usage|unsupported|unrecognized|unknown/i.test(m))return callLLM({system,messages,onText,signal,maxTokens,lite:true,track,temp});
     const hint=res.status===401||res.status===403?' Check your API key.':res.status===404?' Check the model name and API address.':res.status===429?' You hit a rate or spending limit; wait a moment.':'';
     throw new Error(`${res.status}: ${String(m).slice(0,400)}${hint}`);
   }
@@ -1417,36 +1422,46 @@ let picId=null,picRun=false,picAgain=false;
 function openPic(id){
   picId=id;const s=cur(),p=ui.pic||{};
   $('#pFmt').value=p.fmt||'plain';$('#pShape').value=p.shape||'land';$('#pStyle').value=s.imgStyle||'';
+  const m=s.msgs.find(x=>x.id===id),txt=m?m.text.replace(TAG,'').replace(/\*+/g,'').replace(/\s+/g,' ').trim():'';
+  $('#pScene').textContent=txt.length>260?'…'+txt.slice(-260):txt;$('#pFocus').value='';
   $('#pOut').value='';$('#pStat').textContent='';$('#picDlg').showModal();writePic();
 }
 async function writePic(){
   const s=cur(),i=s.msgs.findIndex(m=>m.id===picId);if(i<0)return;
   if(busy){if(picRun){picAgain=true;ctrl?.abort()}else $('#pStat').textContent='The Narrator is still writing. Try again when the reply has finished.';return}
   const ch=s.char,clean=t=>t.replace(TAG,'').replace(/[ \t]{2,}/g,' ').trim();
-  // the scene: the chosen reply and a little of what led up to it
-  const recent=s.msgs.slice(Math.max(s.sumUpTo,i-6),i+1).filter(m=>m.text&&(m.kind==='dm'||m.kind==='player'))
+  // the moment itself, and the last couple of exchanges that led up to it
+  const moment=clean(s.msgs[i].text);
+  const before=s.msgs.slice(Math.max(0,i-4),i).filter(m=>m.text&&(m.kind==='dm'||m.kind==='player'))
     .map(m=>(m.kind==='dm'?'Narrator: ':'Player character: ')+clean(m.text)).join('\n\n');
   const people=on(s,'npcs')?s.npcs.filter(e=>e.name.trim()&&e.desc).map(e=>`- ${e.name}: ${e.desc}`).join('\n'):'';
   const places=on(s,'places')?s.places.filter(e=>e.name.trim()&&e.desc).map(e=>`- ${e.name}: ${e.desc}`).join('\n'):'';
-  const shape=SHAPES[$('#pShape').value]||SHAPES.land,fmt=FORMATS[$('#pFmt').value]||FORMATS.plain,style=$('#pStyle').value.trim();
-  const system=`You write prompts for AI image generators. Each prompt depicts one moment from an interactive story as a single striking image.
+  const shape=SHAPES[$('#pShape').value]||SHAPES.land,fmt=FORMATS[$('#pFmt').value]||FORMATS.plain,style=$('#pStyle').value.trim(),focus=$('#pFocus').value.trim();
+  const system=`You write prompts for AI image generators. Each prompt shows one specific moment from an interactive story as a single image, like a film still of that exact instant.
 Rules:
-- Show the moment at the very end of the last Narrator passage: who is there, what they are doing, the setting, time of day, lighting, weather, mood, and a clear composition or camera angle.
+- Depict THE MOMENT you are given: what is happening at the end of that passage, where it is happening, and who is there. Not the story's opening, not a general view of the setting, and not a character portrait.
+- Work out the location from the moment and what led up to it. Never move the scene somewhere else, and never add people, places, objects or events that aren't in the moment or what just led to it.
+- If the moment is a conversation, show the people talking, mid-gesture, in the place where they are now.
+- The reference lists only tell you what people and places look like. Use them for anyone or anything that appears in the moment, and ignore the rest.
+- The player character appears only if they are present in the moment. Don't make them the centre of the picture unless the moment is about them; showing them from behind or at the edge of the frame often works best.
 - Image generators don't know the story's names, so never use character or place names. Describe people by how they look (rough age, build, hair, clothing, expression) and places by what they look like.
-- Include the player character only if their appearance is known; otherwise frame the scene from their point of view.
+- Include time of day, lighting, weather, mood and a clear composition or camera angle, all consistent with the moment.
 - No text, captions, signs with words, or speech bubbles in the image.
+- Before answering, check that every person, place and action in your prompt comes from the moment or what led up to it.
 - Output only the prompt itself, with no title, quotation marks or explanation.`;
-  const user=`Story genre and setting: ${s.genre||'unspecified'}. Tone: ${s.tone||'unspecified'}.
-${s.premise.trim()?`Premise: ${s.premise.trim().slice(0,600)}\n`:''}Art style: ${style||'choose one that suits the genre and tone'}.
+  const user=`THE MOMENT TO DEPICT (the image must show this):
+${moment}
+${focus?`\nThe player wants the picture to focus on: ${focus}\n`:''}
+${before?`What led up to it (for context only):\n${before}\n\n`:''}Reference only, for appearances:
 Player character's appearance: ${ch.appearance?.trim()||'not described'}.
-${people?`People in the story (use only those present in the scene):\n${people}\n`:''}${places?`Places in the story:\n${places}\n`:''}
-The story so far, ending with the moment to depict:
-${recent}
+${people?`People:\n${people}\n`:''}${places?`Places:\n${places}\n`:''}
+Genre: ${s.genre||'unspecified'}. Tone: ${s.tone||'unspecified'}.
+Art style: ${style||'choose one that suits the genre and tone'}.
 
 ${fmt(shape)}`;
   setBusy(true);picRun=true;$('#pOut').value='';$('#pStat').textContent='Writing a prompt for this scene…';ctrl=new AbortController();
   try{
-    const out=await callLLM({system,messages:[{role:'user',content:user}],signal:ctrl.signal,maxTokens:500,onText:t=>{$('#pOut').value=t},track:{story:s,kind:'image'}});
+    const out=await callLLM({system,messages:[{role:'user',content:user}],signal:ctrl.signal,maxTokens:500,temp:Math.min(+settings.temp,0.6),onText:t=>{$('#pOut').value=t},track:{story:s,kind:'image'}});
     $('#pOut').value=out.trim().replace(/^["“]|["”]$/g,'');
     $('#pStat').textContent='Edit it if you like, then copy it into your image generator.';
   }catch(e){$('#pStat').textContent=e.name==='AbortError'?'':`Couldn't write a prompt: ${e.message}`}
@@ -1460,6 +1475,7 @@ $('#pCopy').onclick=()=>{const t=$('#pOut').value.trim();if(!t)return;navigator.
 for(const [id,k] of [['#pFmt','fmt'],['#pShape','shape']])$(id).addEventListener('change',e=>{ui.pic={...(ui.pic||{}),[k]:e.target.value};LS.set('wayfarer.ui',ui);writePic()});
 $('#pStyle').addEventListener('input',e=>{cur().imgStyle=e.target.value;save()});
 $('#pStyle').addEventListener('change',()=>writePic());
+$('#pFocus').addEventListener('change',()=>writePic());
 
 /* ---------- usage display ---------- */
 const KIND={story:'Story replies',journal:'Journal updates',scan:'Character, place and thread scans',suggest:'Suggestions',image:'Image prompts'};
