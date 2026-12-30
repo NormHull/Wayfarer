@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<!-- Bingo night, bingo.html, v3.18 (last changed in v3.12) -->
+<html lang="en"><head><meta charset="utf-8">
+<title>Bingo night</title>
+<meta name="version" content="3.18">
+<meta name="description" content="Live 75-ball bingo: a caller board for the desktop and bingo cards for phones.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#b5123f;--deep:#8c0b2f;--on:#fff;--soft:#ffd9e2;--paper:#fff;--ink:#2a0a14;--dim:#73505b;--line:#e6cdd4;--dab:#19b5b0;--go:#ffd23f;--num:"Bowlby One","Arial Black",sans-serif}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#6d0a27;--deep:#4a061a}}
+:root[data-theme=dark]{--bg:#6d0a27;--deep:#4a061a}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--on);font:16px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h2{font-size:17px;font-weight:700}
+button,input,select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:0;padding:0 14px}
+button{cursor:pointer;background:var(--deep);color:#fff;font-weight:500}button:disabled{opacity:.5;cursor:default}
+input,select{background:#fff;color:var(--ink)}
+.go{background:var(--go);color:var(--ink);font-weight:700}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}.paper :focus-visible{outline-color:var(--ink)}
+header{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 16px;background:var(--deep);}
+header h1{font:400 18px/1 var(--num);margin-right:auto}
+header button{min-height:36px;padding:0 10px;font-size:14px;background:none}header [aria-pressed=true]{background:#fff;color:var(--ink)}
+.ball{--c:#19b5b0;flex:none;display:grid;place-content:center;text-align:center;border-radius:50%;width:var(--s);height:var(--s);color:var(--ink);font:400 calc(var(--s)*.36)/1 var(--num);background:radial-gradient(circle at 50% 50%,#fff 0 53%,var(--c) 54.5%);box-shadow:inset calc(var(--s)*-.05) calc(var(--s)*-.07) calc(var(--s)*.12) #0005,0 calc(var(--s)*.05) 0 #0003}
+.ball small{display:block;font-size:.52em;line-height:1.1}
+.B{--c:#2f7de1}.I{--c:#f0532d}.N{--c:#a9a3a6}.G{--c:#2aa84a}.O{--c:#ffb800}
+.pop{animation:pop .45s cubic-bezier(.2,1.5,.5,1)}@keyframes pop{from{transform:translateY(-40%) rotate(-70deg) scale(.5)}}
+.mini{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;width:48px;flex:none}.mini i{aspect-ratio:1;background:#ffffff40;border-radius:2px}.mini i.on{background:var(--go)}
+.note{background:var(--deep);padding:10px 16px;text-align:center}
+.paper{background:var(--paper);color:var(--ink);border-radius:14px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<header><h1>Bingo night</h1><span id="where"></span><button id="full" hidden>Full screen</button><button id="leave" hidden>Leave</button></header>
+<p class="note" id="note" role="status" hidden></p>
+
+<style>#room{font:400 46px/1 var(--num);letter-spacing:.06em;text-align:center}#toScreen{display:grid;place-content:center;min-height:52px;border-radius:10px;background:var(--go);color:var(--ink);font-weight:700;text-decoration:none}#swapGame{min-height:52px;font-weight:700;background:#fff;color:var(--ink)}</style>
+<main id="gate"><p style="text-align:center;padding:40px 16px">Connecting…<br><small>If this doesn't change, check that every file is on your site (README, step 6).</small></p></main>
+<style>
+#caller{max-width:1320px;margin:auto;padding:20px max(16px,2vw) 32px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr) 330px;align-items:start}
+#stage{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:center}
+#stage>.ball{--s:clamp(170px,21vw,280px)}
+.ctl{display:grid;gap:14px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#call{min-height:72px;font:400 clamp(22px,2.2vw,30px)/1 var(--num);width:100%}
+#count{font-size:18px}#recent{display:flex;gap:8px;min-height:54px}#recent .ball{--s:54px}
+label{display:flex;gap:8px;align-items:center}
+#board{display:grid;gap:5px;margin-top:22px}.br{display:grid;grid-template-columns:1.2fr repeat(15,1fr);gap:5px}
+.br b{display:grid;place-content:center;font:400 clamp(16px,2vw,28px)/1 var(--num);background:var(--c);border-radius:8px;color:#fff;text-shadow:0 1px 3px #0009}
+.br span{display:grid;place-content:center;background:var(--deep);aspect-ratio:1;font:400 clamp(12px,1.6vw,22px)/1 var(--num);color:#ffffff80;border-radius:8px}
+.br span.on{background:#fff;color:var(--ink)}.br span.last{background:var(--go)}
+aside{display:grid;gap:14px}aside section{padding:16px;display:grid;gap:10px}
+#qr svg{display:block;width:100%;height:auto}#qr{width:min(100%,190px);margin:auto}
+#plist{list-style:none;margin:0;padding:0;max-height:240px;overflow:auto}#plist li{display:flex;gap:8px;padding:7px 0;border-top:1px solid var(--line)}#plist span:first-child{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ver{text-align:center;font-size:14px;color:var(--soft)}.dim{color:var(--dim);font-size:14px}#claims{display:grid;gap:14px}.claim{padding:16px;display:grid;gap:10px;border:5px solid var(--go)}
+.claim strong{font:400 22px/1.1 var(--num);overflow-wrap:anywhere}.chk{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}.chk i{font:700 15px/1 Rubik,sans-serif;display:grid;place-content:center;aspect-ratio:1.3;background:#f5e9ec;border-radius:4px}.chk i.on{background:#a5e3e0}.chk i.win{background:var(--dab);box-shadow:inset 0 0 0 2px var(--ink)}
+.paper button{background:#f0dde2;color:var(--ink)}.paper button.go{background:var(--go)}
+#vform{display:flex;gap:8px}#vcode{flex:1;width:100%;border:2px solid var(--line);text-transform:uppercase}
+@media(max-width:960px){#caller{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){#stage{grid-template-columns:minmax(0,1fr);justify-items:center}.ctl{width:100%}.br{grid-template-columns:repeat(8,1fr)}.br b,.br span{min-height:36px;aspect-ratio:auto}.br span{font-size:16px}}
+</style>
+<main id="caller" hidden>
+ <div>
+  <div id="stage"><div class="ball" id="big">?</div>
+   <div class="ctl">
+    <p id="count"></p>
+    <button class="go" id="call">Call next ball</button>
+    <div class="row"><button id="auto" aria-pressed="false">Start auto-call</button>
+     <label for="every">every <select id="every"><option value="5">5 s</option><option value="8" selected>8 s</option><option value="12">12 s</option><option value="20">20 s</option></select></label>
+     <button id="voice" aria-pressed="false">Voice off</button></div>
+    <div class="row"><div class="mini" id="cmini"></div><label for="pat">To win <select id="pat"></select></label>
+     <button id="undo">Undo last</button><button id="fresh">New game</button></div>
+    <div id="recent" aria-label="Previous balls"></div>
+   </div></div>
+  <div id="board"></div>
+  <p style="margin-top:10px;color:var(--soft)">Space bar calls a ball. Every ball is drawn at random.</p>
+ </div>
+ <aside>
+  <div id="claims" aria-live="assertive"></div>
+  <section class="paper"><h2>Get players in</h2><div id="room"></div><div id="qr" role="img" aria-label="QR code to join on a phone"></div><p class="dim">Scan with a phone, or open this page and type the room code.</p><button id="copy">Copy join link</button></section>
+  <a id="toScreen" href="screen.html" target="_blank" rel="noopener">Open the big screen</a>
+  <section class="paper"><h2 id="phead">Players</h2><ul id="plist"></ul></section>
+  <section class="paper"><h2>Check a card</h2><form id="vform"><input id="vcode" aria-label="Card code" placeholder="Card code" maxlength="8" autocomplete="off"><button>Check</button></form><p class="dim" id="vmsg">For anyone who shouts bingo and reads out their code.</p></section>
+  <button id="swapGame">Switch game</button>
+  <button id="close">Close this room</button>
+  <p class="ver">Version 3.18</p>
+ </aside>
+</main>
+
+<style>
+#play{max-width:480px;margin:auto;padding:12px 14px 24px;display:grid;gap:12px}
+#now{display:flex;align-items:center;gap:8px;min-height:84px}#now .ball{--s:48px}#now .ball:first-child{--s:84px}
+#pinfo{display:flex;gap:12px;align-items:center}#pinfo p{flex:1}
+#card{padding:8px;box-shadow:0 6px 0 var(--deep)}#card>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+#heads b{display:grid;place-content:center;height:42px;font:400 27px/1 var(--num);color:var(--bg)}
+#cells{border:1.5px solid var(--ink)}#cells button{position:relative;padding:0;aspect-ratio:1;background:none;border:1.5px solid var(--ink);border-radius:0;color:var(--ink);font:400 clamp(21px,7vw,32px)/1 var(--num);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#cells .free{font:700 15px/1 Rubik,sans-serif}
+#cells button::after{content:"";position:absolute;inset:7%;border-radius:49% 51% 47% 53%/52% 48% 52% 48%;background:var(--dab);opacity:0;transform:scale(.4);transition:.15s;mix-blend-mode:multiply}
+#cells button.on::after{opacity:.75;transform:none}#cells button.win{background:#fff0b8}
+#cells .no{animation:no .3s}@keyframes no{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#bingo{min-height:66px;font:400 28px/1 var(--num);width:100%}#bingo.hot{animation:hot .8s infinite alternate}@keyframes hot{to{transform:scale(1.03)}}
+#msg{min-height:24px;text-align:center}.foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+#won{padding:18px;text-align:center}#won strong{display:block;font:400 30px/1.1 var(--num);overflow-wrap:anywhere;color:var(--bg)}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer}#auto2{width:22px;min-height:22px;accent-color:var(--dab)}
+#all p{display:flex;gap:10px;padding:4px 0}#all b{width:1.2em}
+</style>
+<main id="play" hidden>
+ <div id="won" class="paper pop" role="status" hidden><strong id="wonT"></strong><span id="wonS"></span></div>
+ <div id="now" aria-live="polite"></div>
+ <div id="pinfo"><div class="mini" id="pmini"></div><p id="ptext"></p></div>
+ <div id="card" class="paper"><div id="heads"></div><div id="cells"></div></div>
+ <button id="bingo" class="go" disabled>Bingo!</button>
+ <p id="msg" role="status"></p>
+ <div class="foot"><span>Card <b id="code"></b></span><button id="swap">Swap card</button></div>
+ <label for="auto2"><input type="checkbox" id="auto2"> Daub my numbers for me</label>
+ <details><summary>All called numbers</summary><div id="all"></div></details>
+</main>
+
+<style>
+#screen{--u:min(1vw,calc((100vh - 44px)/54));height:calc(100vh - 44px);height:calc(100dvh - 44px);padding:calc(var(--u)*2.5);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:calc(var(--u)*3);overflow:hidden}
+.fs #screen{height:100vh;--u:min(1vw,calc(100vh/54))}
+#sleft{display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;align-items:center;gap:calc(var(--u)*1.5)}
+#sinfo{display:flex;align-items:center;gap:calc(var(--u)*1.4);font-size:max(14px,calc(var(--u)*2));justify-self:start}#sinfo .mini{width:calc(var(--u)*5)}
+#sbig{--s:calc(var(--u)*30)}#sprev{display:flex;gap:calc(var(--u)*1.6);min-height:calc(var(--u)*9.5)}#sprev .ball{--s:calc(var(--u)*9.5)}
+#sright{padding:calc(var(--u)*2.4);display:grid;align-content:start;gap:calc(var(--u)*1.4);overflow:hidden}
+#sright h2{font:400 calc(var(--u)*3.2)/1.1 var(--num)}#sright h2 small{font:400 calc(var(--u)*1.7)/1 Rubik,sans-serif;color:var(--dim);white-space:nowrap}#sright p{font-size:max(14px,calc(var(--u)*1.8))}
+#top{list-style:none;margin:0;padding:0;display:grid;gap:calc(var(--u)*.5)}#top li{display:grid;grid-template-columns:calc(var(--u)*2.6) minmax(0,1fr) auto;align-items:center;gap:var(--u);height:calc(var(--u)*7);padding:0 calc(var(--u)*1.2);border-radius:var(--u);background:#f8edf0;font-size:calc(var(--u)*2.7)}
+#sright.busy #top li{height:calc(var(--u)*4.7)}#sright.busy #smore{display:none}
+#top li.hot{background:var(--go)}#top b{font:400 calc(var(--u)*3)/1 var(--num);color:var(--bg)}#top li.hot b{color:var(--ink)}
+#top .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}#top .g{white-space:nowrap}#top .g strong{font:400 calc(var(--u)*3.8)/1 var(--num)}
+#sjoin{text-align:center;display:grid;gap:var(--u);justify-items:center}#sjoin strong{font:400 calc(var(--u)*8)/1 var(--num);letter-spacing:.06em}#sqr{width:calc(var(--u)*22)}#sqr svg{display:block;width:100%;height:auto}#surl{overflow-wrap:anywhere}
+#sban{background:var(--go);color:var(--ink);border-radius:var(--u);padding:var(--u);text-align:center;font-size:calc(var(--u)*2)}#sban strong{display:block;font:400 calc(var(--u)*3.6)/1.1 var(--num);overflow-wrap:anywhere}
+@media(max-width:700px){#screen{--u:1.9vw;height:auto;grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+#win{position:fixed;inset:0;z-index:9;overflow:hidden;background:#ffd23f;color:var(--ink);display:grid;place-content:center;justify-items:center;gap:calc(var(--u)*1.5);text-align:center;cursor:pointer;animation:iris .7s ease-out}
+@keyframes iris{from{clip-path:circle(0 at 50% 45%)}to{clip-path:circle(75% at 50% 45%)}}
+#rays{position:absolute;left:50%;top:45%;width:220vmax;height:220vmax;margin:-110vmax;background:repeating-conic-gradient(#ffb400 0 9deg,#ffd23f 9deg 18deg);border-radius:50%;animation:spin 70s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
+#conf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#win>div:not(#rays){position:relative}
+#wballs{display:flex;gap:calc(var(--u)*1.2)}#wballs .ball{--s:calc(var(--u)*11);font-size:calc(var(--u)*6);animation:drop .8s calc(.35s + var(--i)*.13s) cubic-bezier(.3,1.5,.5,1) backwards,hop 1.6s calc(1.6s + var(--i)*.13s) ease-in-out infinite}
+@keyframes drop{from{transform:translateY(-70vh) rotate(-300deg)}}@keyframes hop{0%,45%,100%{transform:none}20%{transform:translateY(-22%) rotate(8deg)}}
+#wname{font:400 calc(var(--u)*8)/1.05 var(--num);color:var(--bg);white-space:nowrap;animation:slam .6s 1.1s cubic-bezier(.2,1.5,.5,1) backwards}
+#wname div{-webkit-text-stroke:calc(var(--u)*.9) #fff;paint-order:stroke fill;filter:drop-shadow(0 calc(var(--u)*.4) 0 #7a08283d)}
+@keyframes slam{from{transform:scale(3);opacity:0}}
+#wsub{font-size:calc(var(--u)*2.5);font-weight:700;animation:slam .5s 1.4s backwards}
+#wcards{display:flex;gap:calc(var(--u)*3);animation:rise .7s 1.6s cubic-bezier(.2,1.4,.5,1) backwards}@keyframes rise{from{transform:translateY(60vh) rotate(12deg)}}
+.wc{background:#fff;padding:var(--u);border-radius:var(--u);display:grid;grid-template-columns:repeat(5,calc(var(--u)*4.4));gap:calc(var(--u)*.3);transform:rotate(-2deg);box-shadow:0 calc(var(--u)*.7) 0 #7a08283d}.wc:nth-child(even){transform:rotate(2deg)}
+.wc i{display:grid;place-content:center;height:calc(var(--u)*3.4);border-radius:calc(var(--u)*.4);font:400 calc(var(--u)*1.7)/1 var(--num);background:#f8edf0;color:#73505b}.wc i.on{background:var(--bg);color:#fff;animation:lit 1.2s calc(2.2s + var(--k)*.12s) infinite}@keyframes lit{30%{transform:scale(1.18)}}
+</style>
+<main id="screen" hidden>
+ <div id="win" role="status" title="Click to hide" hidden><div id="rays"></div><canvas id="conf"></canvas><div id="wballs" aria-hidden="true"></div><div id="wname"></div><div id="wsub"></div><div id="wcards" aria-hidden="true"></div></div>
+ <div id="sleft"><div id="sinfo"><div class="mini" id="smini"></div><span id="stext"></span></div><div class="ball" id="sbig">?</div><div id="sprev" aria-label="Previous balls"></div></div>
+ <div id="sright" class="paper"><div id="sban" role="status" hidden><strong></strong><span></span></div>
+  <div id="sjoin"><h2>Join the game</h2><div id="sqr" role="img" aria-label="QR code to join on a phone"></div><strong id="scode"></strong><p id="surl"></p><p id="shere"></p></div>
+  <div id="slead"><h2>Closest to bingo <small id="slag">before this ball</small></h2><ol id="top"></ol><p class="dim" id="smore"></p></div></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="firebase-config.js"></script>
+<script type="module">
+import * as night from "./night.js";
+// sound is an extra: without sound.js the game still runs, silently
+const sound=await import('./sound.js').catch(()=>null);
+{
+const $=i=>document.getElementById(i),L='BINGO',let_=n=>L[Math.floor((n-1)/15)];
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('bingo.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('bingo.'+k,JSON.stringify(v))}catch{}}};
+const ballEl=(n,c='')=>{const b=el('div','ball '+let_(n)+' '+c);b.append(el('small','',let_(n)),String(n));return b};
+const rnd=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;
+
+/* cards: a code always produces the same card, so the caller can check one from its code */
+const AB='ABCDEFGHJKMNPRSTVWXY';
+const newCode=()=>[0,0,0].map(()=>AB[rnd(20)]).join('')+[0,0,0].map(()=>2+rnd(8)).join('');
+const clean=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+const okCode=s=>/^[A-HJKMNPR-TV-Y]{3}[2-9]{3}$/.test(s);
+function cardOf(code){
+  let a=2166136261;for(const c of code){a^=c.charCodeAt(0);a=Math.imul(a,16777619)}
+  const r=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const out=Array(25);
+  for(let c=0;c<5;c++){const p=Array.from({length:15},(_,i)=>c*15+i+1);for(let k=0;k<5;k++)out[k*5+c]=p.splice(Math.floor(r()*p.length),1)[0]}
+  out[12]=0;return out}
+
+const five=[0,1,2,3,4],lines=[...five.map(r=>five.map(c=>r*5+c)),...five.map(c=>five.map(r=>r*5+c)),five.map(i=>i*6),five.map(i=>i*4+4)];
+const all=[...Array(25).keys()];
+const P={line:['Any line',lines],two:['Any two lines',lines.flatMap((a,i)=>lines.slice(i+1).map(b=>[...new Set([...a,...b])]))],corners:['Four corners',[[0,4,20,24]]],stamp:['Postage stamp',[[0,1,5,6],[3,4,8,9],[15,16,20,21],[18,19,23,24]]],x:['Letter X',[[...new Set([...lines[10],...lines[11]])]]],frame:['Picture frame',[all.filter(i=>i<5||i>19||i%5==0||i%5==4)]],full:['Full card',[all]]};
+const pat=k=>Object.hasOwn(P,k)?P[k]:P.line;
+function best(card,has,k){let m=99,w=null;for(const mask of pat(k)[1]){const d=mask.filter(i=>card[i]&&!has.has(card[i])).length;if(d<m){m=d;w=mask}}return{away:m,mask:w}}
+function mini(box,k){const m={line:lines[2],two:[...lines[1],...lines[3]],stamp:[3,4,8,9]}[k]||pat(k)[1][0];box.replaceChildren(...all.map(i=>el('i',m.includes(i)?'on':'')))}
+
+/* shared state */
+let S={round:'',pattern:'line',called:[],winners:[]},fb=null,uid='',room='',role='',synced=false,stops=[];
+const at=(...p)=>fb.ref(fb.db,['rooms',room,...p].join('/'));
+const norm=d=>({round:String(d?.round||''),pattern:Object.hasOwn(P,d?.pattern)?d.pattern:'line',called:[...new Set((Array.isArray(d?.called)?d.called:[]).filter(n=>Number.isInteger(n)&&n>0&&n<76))],winners:(Array.isArray(d?.winners)?d.winners:[]).slice(0,50).map(w=>({name:String(w?.name||'').slice(0,24),code:clean(w?.code),at:+w?.at||0}))});
+const note=t=>{$('note').hidden=!t;$('note').textContent=t||''};
+function save(next){
+  S=norm(next);if(!S.round)S.round=newCode()+Date.now().toString(36);draw();
+  fb.set(at('game'),S).catch(()=>note('Firebase refused that call. Check that the database rules are published (README, step 4).'))}
+
+/* caller */
+const caller=()=>role=='caller',canCall=()=>caller()&&synced;
+let timer=0,voice=store.get('voice',false),dismissed=new Set(),claims=new Map(),peers=[];
+$('pat').append(...Object.entries(P).map(([k,v])=>{const o=el('option','',v[0]);o.value=k;return o}));
+$('board').append(...[...L].map((l,r)=>{const d=el('div','br '+l);d.append(el('b','',l),...Array.from({length:15},(_,i)=>{const n=r*15+i+1,b=el('span','',n);b.dataset.n=n;return b}));return d}));
+function callBall(){
+  if(!canCall()||S.called.length>74)return stopAuto();
+  const left=Array.from({length:75},(_,i)=>i+1).filter(x=>!S.called.includes(x)),n=left[rnd(left.length)];
+  save({...S,called:[...S.called,n]});say(let_(n)+', '+n+'.',450);if(S.called.length>74)stopAuto()}
+// after is how long the big screen's sound effect needs before the voice starts, in milliseconds
+let sayT=0;
+function say(t,after=0){clearTimeout(sayT);if(!voice)return;const go=()=>{if(voice)try{speechSynthesis.speak(new SpeechSynthesisUtterance(t))}catch{}};try{speechSynthesis.cancel()}catch{}after&&sound?.isOn()?sayT=setTimeout(go,after):go()}
+function stopAuto(){clearInterval(timer);timer=0;$('auto').textContent='Start auto-call';$('auto').setAttribute('aria-pressed',false)}
+function startAuto(){clearInterval(timer);timer=setInterval(()=>callBall(),$('every').value*1000);$('auto').textContent='Pause auto-call';$('auto').setAttribute('aria-pressed',true)}
+$('call').onclick=()=>{callBall();if(timer)startAuto()};
+$('auto').onclick=()=>{if(timer)stopAuto();else{callBall();startAuto()}};
+$('every').onchange=()=>timer&&startAuto();
+const showVoice=()=>{$('voice').textContent=voice?'Voice on':'Voice off';$('voice').setAttribute('aria-pressed',voice)};showVoice();
+$('voice').onclick=()=>{voice=!voice;store.set('voice',voice);showVoice();if(voice)say(S.called.length?let_(S.called.at(-1))+', '+S.called.at(-1):'Voice on')};
+$('pat').onchange=e=>save({...S,pattern:e.target.value});
+$('undo').onclick=()=>{stopAuto();const c=S.called.slice(0,-1);save({...S,called:c,winners:S.winners.filter(w=>w.at<=c.length)})};
+let sure=0;const unsure=()=>{clearTimeout(sure);sure=0;$('fresh').textContent='New game'};
+$('fresh').onclick=()=>{if(S.called.length&&!sure){$('fresh').textContent='Clear the board?';sure=setTimeout(unsure,4000);return}
+  unsure();stopAuto();claims.clear();dismissed.clear();save({pattern:S.pattern,called:[],winners:[]})};
+addEventListener('keydown',e=>{if(e.code=='Space'&&caller()&&!e.repeat&&!e.target.closest?.('input,select,button,summary,a')){e.preventDefault();$('call').click()}});
+$('vform').onsubmit=e=>{e.preventDefault();const c=clean($('vcode').value);if(!okCode(c)){$('vmsg').textContent='A code is three letters then three digits, such as KTR482.';return}
+  $('vmsg').textContent='';stopAuto();dismissed.delete(c);const p=peers.find(p=>clean(p.code)==c);claims.set(c,{code:c,name:nameOf(p)||'Card '+c});$('vcode').value='';drawCaller()};
+const nameOf=p=>typeof p?.name=='string'?p.name.slice(0,24):'';
+function drawCaller(){
+  const c=S.called,n=c.at(-1),big=$('big'),on=canCall(),has=new Set(c);
+  if(big.dataset.n!=(n||'')){const b=n?ballEl(n,'pop'):el('div','ball','?');b.id='big';b.dataset.n=n||'';big.replaceWith(b)}
+  $('count').textContent=!synced?'Connecting to the game…':c.length?c.length+' called, '+(75-c.length)+' left':'Ready when you are';
+  $('call').textContent=c.length?'Call next ball':'Call the first ball';
+  for(const i of['call','auto','pat','fresh'])$(i).disabled=!on;$('undo').disabled=!on||!c.length;if(c.length>74)$('call').disabled=$('auto').disabled=true;
+  $('pat').value=S.pattern;mini($('cmini'),S.pattern);
+  $('recent').replaceChildren(...c.slice(-6,-1).reverse().map(n=>ballEl(n)));
+  for(const b of $('board').querySelectorAll('span')){const k=+b.dataset.n;b.className=has.has(k)?k==n?'on last':'on':''}
+  const ps=peers.filter(p=>okCode(clean(p.code))).map(p=>({name:nameOf(p)||'Player',code:clean(p.code)}));
+  ps.forEach(p=>p.away=best(cardOf(p.code),has,S.pattern).away);ps.sort((a,b)=>a.away-b.away||a.name.localeCompare(b.name));
+  $('phead').textContent=ps.length?ps.length+(ps.length==1?' player here':' players here'):'No players yet';
+  $('plist').replaceChildren(...ps.map(p=>{const l=el('li');l.append(el('span','',p.name),el('span','dim',c.length?p.away?p.away+' to go':'Has bingo':p.code));return l}));
+  $('claims').replaceChildren(...[...claims.values()].filter(x=>!dismissed.has(x.code)&&!S.winners.some(w=>w.code==x.code)).map(x=>{
+    const card=cardOf(x.code),b=best(card,has,S.pattern),d=el('section','paper claim'),g=el('div','chk'),r=el('div','row');
+    g.append(...card.map((v,i)=>el('i',(!v||has.has(v)?'on':'')+(!b.away&&b.mask.includes(i)?' win':''),v||'★')));
+    if(!b.away){const y=el('button','go','Confirm winner');y.onclick=()=>{save({...S,winners:[...S.winners,{name:x.name,code:x.code,at:S.called.length}]});say('Bingo! '+x.name+' wins.',3300)};r.append(y)}
+    const no=el('button','','Dismiss');no.onclick=()=>{dismissed.add(x.code);drawCaller()};r.append(no);
+    d.append(el('strong','',x.name),el('span','',b.away?'Not a bingo: '+b.away+' to go':'Valid bingo on card '+x.code),g,r);return d}),
+    ...(S.winners.length?[(()=>{const d=el('section','paper claim');d.append(el('h2','',S.winners.length>1?'Winners':'Winner'),...S.winners.map(w=>el('strong','',w.name)),el('span','dim','Keep calling for more winners, or start a new game.'));return d})()]:[]))}
+
+/* player */
+let me={code:'',name:'',room:'',auto:false,round:'',marks:[],claim:''};
+[...L].forEach(l=>$('heads').append(el('b','',l)));
+$('cells').append(...all.map(i=>{const b=el('button');b.type='button';b.dataset.i=i;return b}));
+const keep=()=>store.set('me',me);
+function away(){return best(cardOf(me.code),new Set(me.marks),S.pattern)}
+let lastSent='';
+function announce(force){if(role!='player'||!synced)return;const d={name:me.name||'Player',code:me.code};if(me.claim)d.claim=me.claim;
+  const k=JSON.stringify(d);if(!force&&k==lastSent)return;lastSent=k;fb.set(at('players',uid),d).catch(()=>note("The caller can't see your card. If you win, shout and read out your card code."))}
+$('swap').onclick=()=>{me.code=newCode();me.marks=[];me.claim='';keep();announce();drawPlay()};
+$('auto2').onchange=e=>{me.auto=e.target.checked;keep();drawPlay()};
+$('cells').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=cardOf(me.code)[b.dataset.i];if(!n)return;
+  if(synced&&!S.called.includes(n)){b.classList.remove('no');void b.offsetWidth;b.classList.add('no');$('msg').textContent=let_(n)+' '+n+" hasn't been called yet";return}
+  me.marks=me.marks.includes(n)?me.marks.filter(x=>x!=n):[...me.marks,n];keep();drawPlay()};
+$('bingo').onclick=()=>{if(away().away)return;me.claim=S.round||'x';keep();announce();drawPlay()};
+function drawPlay(){
+  const c=S.called,n=c.at(-1);
+  if(synced){if(me.round!=S.round){me.round=S.round;me.marks=[];me.claim='';announce()}
+    me.marks=me.marks.filter(x=>c.includes(x));if(me.auto)me.marks=cardOf(me.code).filter(x=>x&&c.includes(x))}
+  const card=cardOf(me.code),b=away();
+  if(me.claim&&b.away){me.claim='';announce()}keep();
+  $('code').textContent=me.code;$('auto2').checked=me.auto;$('auto2').disabled=!synced;
+  if($('now').dataset.k!=c.join()){$('now').dataset.k=c.join();$('now').replaceChildren(...c.slice(-5).reverse().map((x,i)=>ballEl(x,i?'':'pop')))}
+  if(!n)$('now').replaceChildren(el('p','',synced?'Waiting for the first ball. Good luck!':'Tap the numbers as you hear them.'));
+  mini($('pmini'),S.pattern);$('ptext').textContent='To win: '+pat(S.pattern)[0].toLowerCase()+(c.length?'. '+c.length+' called.':'.');
+  [...$('cells').children].forEach((q,i)=>{const v=card[i],on=!v||me.marks.includes(v);q.textContent=v||'FREE';q.className=(v?'':'free ')+(on?'on ':'')+(!b.away&&b.mask.includes(i)?'win':'');q.setAttribute('aria-pressed',on)});
+  const mine=S.winners.some(w=>w.code==me.code),lw=S.winners.filter(w=>w.at==c.length);
+  $('bingo').disabled=!!b.away||!!me.claim||mine;$('bingo').className='go'+(!b.away&&!me.claim&&!mine?' hot':'');
+  $('bingo').textContent=me.claim&&!mine?'Bingo called':'Bingo!';
+  $('msg').textContent=mine?'':me.claim?'The caller is checking your card. '+'Shout "Bingo!" and read out card '+me.code+'.':b.away==1?'One more to go!':'';
+  $('won').hidden=!(mine||lw.length);$('wonT').textContent=mine?'You won!':'Bingo!';$('wonS').textContent=mine?'The caller confirmed card '+me.code+'.':lw.map(w=>w.name).join(' and ')+(lw.length>1?' win.':' wins.');
+  $('swap').disabled=synced&&c.length>0;$('swap').textContent=$('swap').disabled?'Swap between games':'Swap card';
+  $('all').replaceChildren(...[...L].map(l=>{const p=el('p');p.append(el('b','',l),el('span','',c.filter(x=>let_(x)==l).sort((a,b)=>a-b).join(', ')||'none yet'));return p}))}
+
+/* big screen */
+let winKey='',confRun=0;
+$('win').onclick=()=>{$('win').hidden=true;cancelAnimationFrame(confRun)};
+function celebrate(now,c){
+  const key=now.length?S.round+c.length+now.map(w=>w.code+w.name).join():'';if(key==winKey)return;winKey=key;cancelAnimationFrame(confRun);$('win').hidden=true;if(!key)return;
+  const has=new Set(c),show=now.slice(0,3),more=now.length-show.length,names=show.map(w=>w.name||'Player');if(more)names[2]+=' + '+more+' more';
+  $('wballs').replaceChildren(...[...L].map((l,i)=>{const b=el('div','ball '+l,l);b.style.setProperty('--i',i);return b}));
+  $('wname').replaceChildren(...names.map(t=>el('div','',t)));
+  const size=Math.min([10,6.6,4.7][names.length-1],100/Math.max(...names.map(t=>[...t].length)));$('wname').style.fontSize='calc(var(--u)*'+size+')';
+  $('wsub').textContent=(now.length>1?'win':'wins')+' with '+pat(S.pattern)[0].toLowerCase()+' on ball '+c.length+'!';
+  $('wcards').replaceChildren(...show.map(w=>{const d=el('div','wc'),card=cardOf(w.code),b=best(card,has,S.pattern);let k=0;d.append(...card.map((v,i)=>{const q=el('i',!b.away&&b.mask.includes(i)?'on':'',v||'★');if(q.className)q.style.setProperty('--k',k++);return q}));return d}));
+  $('win').hidden=false;confetti()}
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const v=$('conf'),x=v.getContext('2d'),W=v.width=Math.min(1600,innerWidth),H=v.height=W*innerHeight/innerWidth,s=W/1600,col=['#b5123f','#19b5b0','#2f7de1','#f0532d','#2aa84a','#ffffff'],R=Math.random;
+  // two side cannons first, then a steady fall from the top
+  const bits=Array.from({length:260},(_,i)=>{const g=i<150,l=i%2;return{x:g?(l?0:W):R()*W,y:g?H*.95:-R()*H,vx:g?(l?1:-1)*(5+R()*19)*s:(R()-.5)*2*s,vy:g?-(12+R()*20)*s:(2+R()*3)*s,w:(10+R()*14)*s,h:(7+R()*9)*s,a:R()*6,va:(R()-.5)*.25,p:R()*6,c:col[i%6],d:i%5==0}});
+  let last=performance.now();const wait=last+900;
+  const step=t=>{const k=Math.min(3,(t-last)/16.7);last=t;x.clearRect(0,0,W,H);
+    if(t>wait)for(const b of bits){b.vy+=(b.vy<3.5*s?.38*s:-.03*s)*k;b.vx*=1-.015*k;b.x+=(b.vx+Math.sin(b.p+=.05*k)*1.2*s)*k;b.y+=b.vy*k;b.a+=b.va*k;
+      if(b.y>H+30&&b.vy>0){b.y=-30;b.x=R()*W;b.vx=0;b.vy=(2+R()*3)*s}
+      x.save();x.translate(b.x,b.y);x.rotate(b.a);x.scale(1,.35+.65*Math.abs(Math.cos(b.p*2)));x.fillStyle=b.c;if(b.d){x.beginPath();x.arc(0,0,b.w*.5,0,7);x.fill()}else x.fillRect(-b.w/2,-b.h/2,b.w,b.h);x.restore()}
+    confRun=requestAnimationFrame(step)};confRun=requestAnimationFrame(step)}
+const pinned=()=>role=='caller'||role=='screen';
+// sounds: a pop for a new ball and a cheer for a confirmed winner. Undo is silent
+let had={};
+function cue(){if(!synced||!sound)return;const now={round:S.round,balls:S.called.length,wins:S.winners.length},was=had;had=now;
+  if(!sound.moved(Object.values(now).join('~'),!now.balls)||now.round!=was.round)return;
+  if(now.wins>was.wins)sound.play('bingo');else if(now.balls>was.balls)sound.play('ball')}
+function drawScreen(){
+  cue();
+  // the leaderboard runs one ball behind: it shows the standings before the current ball.
+  // After ball 75 there is no next ball, so it catches up. Bingo claims are always checked live.
+  const c=S.called,n=c.at(-1),has=new Set(c.length<75?c.slice(0,-1):c),live=new Set(c),old=$('sbig');
+  if(old.dataset.n!=(n||'')){const b=n?ballEl(n,'pop'):el('div','ball','?');b.id='sbig';b.dataset.n=n||'';old.replaceWith(b)}
+  mini($('smini'),S.pattern);$('stext').textContent='To win: '+pat(S.pattern)[0].toLowerCase()+(c.length?'. '+c.length+' called.':'.');
+  $('sprev').replaceChildren(...c.slice(-5,-1).reverse().map(n=>ballEl(n)));
+  const ps=peers.filter(p=>okCode(clean(p.code))).map(p=>{const code=clean(p.code),card=cardOf(code),away=best(card,has,S.pattern).away;
+    // equal distance: more ways to win ranks higher
+    return{name:nameOf(p)||'Player',code,away,claim:p.claim===S.round&&!best(card,live,S.pattern).away,ways:pat(S.pattern)[1].filter(m=>m.filter(i=>card[i]&&!has.has(card[i])).length==away).length}});
+  const won=S.winners,left=ps.filter(p=>!won.some(w=>w.code==p.code)).sort((a,b)=>a.away-b.away||b.ways-a.ways||a.name.localeCompare(b.name)),top=left.slice(0,5);
+  $('sjoin').hidden=c.length>0;$('slag').hidden=c.length>74;$('slead').hidden=!c.length;
+  $('shere').textContent=ps.length?ps.length+(ps.length==1?' player is in':' players are in'):'Waiting for players';
+  $('top').replaceChildren(...top.map(p=>{const l=el('li',p.away<2?'hot':''),g=el('span','g');
+    if(p.away)g.append(el('strong','',p.away),' to go');else g.append(el('strong','','Bingo!'));
+    l.append(el('b','',1+left.filter(q=>q.away<p.away).length),el('span','n',p.name),g);return l}));
+  const tied=top.length==5?left.slice(5).filter(p=>p.away==top[4].away).length:0;
+  $('smore').textContent=!left.length?(won.length?'Everyone here has won.':'No players yet. Join with code '+room+'.'):tied?tied+' more also '+(tied==1?'has ':'have ')+(top[4].away?top[4].away+' to go.':'bingo.'):'';
+  const now=won.filter(w=>w.at==c.length),ask=left.filter(p=>p.claim),ban=ask.length?ask:now.length?now:won;celebrate(now,c);
+  $('sban').hidden=!ban.length;$('sright').className='paper'+(ban.length?' busy':'');$('sban').firstChild.textContent=ban.map(w=>w.name).slice(0,3).join(', ')+(ban.length>3?' and '+(ban.length-3)+' more':'');
+  $('sban').lastChild.textContent=ask.length?'called bingo! Checking the card…':now.length?(now.length>1?'win!':'wins!'):won.length>1?'have already won':'has already won'}
+$('full').onclick=night.toggleFull;
+function draw(){role=='caller'?drawCaller():role=='screen'?drawScreen():role&&drawPlay()}
+
+/* rooms */
+function show(id){for(const i of['gate','caller','play','screen'])$(i).hidden=i!=id;$('leave').hidden=id=='gate';$('full').hidden=id!='screen'||!night.canFull();$('where').textContent=id=='gate'?'':'Room '+room}
+let leaving=false;
+async function exit(msg){if(leaving)return;leaving=true;const was=role;stops.forEach(f=>f());stops=[];stopAuto();
+  if(was=='caller')night.saved.host='';
+  else if(was=='player'){night.saved.me={...night.saved.me,room:''};await Promise.race([fb.remove(at('players',uid)).catch(()=>{}),new Promise(r=>setTimeout(r,1500))])}
+  night.home(was,msg)}
+$('leave').onclick=()=>exit();
+$('swapGame').onclick=()=>{stopAuto();location.href='index.html?caller'};
+function enter(r,as){room=r;role=as;S=norm({});synced=false;show(as=='player'?'play':as);
+  history.replaceState(null,'',location.pathname+(as!='player'?'?'+as:'?room='+r));
+  if(as=='caller')sound?.hostControls();else if(as=='screen')sound?.start(night.framed(),'ball');
+  if(as!='player'){$('room').textContent=$('scode').textContent=r;$('surl').textContent=night.siteText();$('qr').innerHTML=$('sqr').innerHTML=night.qrSvg(r);
+    stops.push(fb.onValue(at('players'),s=>{peers=Object.values(s.val()||{}).filter(x=>x&&typeof x=='object');
+      claimsIn();draw()},()=>note("Can't read the player list. Check the database rules (README, step 4).")))}
+  else{me.room=r;keep();
+    // an old connection timing out can remove this player after a reconnect, so put them back
+    stops.push(fb.onValue(at('players',uid),s=>{if(!s.exists())setTimeout(()=>{if(role=='player'&&room==r&&synced)announce(true)},1000)},()=>{}))}
+  draw();
+  stops.push(night.follow(r,'bingo',as,{closed:()=>exit(as!='player'?'That room was closed.':'The caller closed the room.'),denied:()=>exit(night.RULES)}));
+  stops.push(fb.onValue(at('game'),s=>{
+    if(!s.exists()){exit(as!='player'?'That room was closed.':'The caller closed the room.');return}
+    const old=S.round;S=norm(s.val());if(old&&old!=S.round){claims.clear();dismissed.clear()}
+    const first=!synced;synced=true;if(first)announce();if(as=='caller')claimsIn();draw()},()=>exit(night.RULES)));
+  let was=false,late=setTimeout(()=>note("Can't reach the game yet. Still trying…"),8000);
+  stops.push(()=>clearTimeout(late),fb.onValue(fb.ref(fb.db,'.info/connected'),s=>{
+    if(s.val()){clearTimeout(late);note('');if(as=='player'){fb.onDisconnect(at('players',uid)).remove().catch(()=>{});announce(true)}was=true}
+    else if(was)note('Connection lost. Reconnecting…')}));awake()}
+function claimsIn(){if(!caller())return;for(const x of peers){const c=clean(x.code);if(S.round&&x.claim===S.round&&okCode(c)&&!claims.has(c)){claims.set(c,{code:c,name:nameOf(x)||'Card '+c});stopAuto()}}}
+const joinUrl=()=>night.joinUrl(room);
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(joinUrl());$('copy').textContent='Copied'}catch{$('copy').textContent=joinUrl()}setTimeout(()=>$('copy').textContent='Copy join link',4000)};
+let closing=0;$('close').onclick=()=>{if(!closing){$('close').textContent='Close it for everyone?';closing=setTimeout(()=>{closing=0;$('close').textContent='Close this room'},4000);return}
+  clearTimeout(closing);closing=0;$('close').textContent='Close this room';night.closeRoom(room).catch(()=>note("The room couldn't be closed. Try again."))};
+async function awake(){try{if(role&&document.visibilityState=='visible')await navigator.wakeLock?.request('screen')}catch{}}
+document.addEventListener('visibilitychange',awake);
+
+/* start: the landing page (index.html) opens and joins rooms, this page only plays */
+me={...me,...store.get('me',{})};if(!okCode(me.code))me.code=newCode();if(!Array.isArray(me.marks))me.marks=[];
+try{const a=await night.arrive();if(a){fb=night.fb;uid=night.uid;if(a.name)me.name=a.name;enter(a.room,a.role)}}
+catch(x){note(x.message=='slow'?night.SLOW:x.code?night.RULES:x.message)}
+}
+</script></body></html>
