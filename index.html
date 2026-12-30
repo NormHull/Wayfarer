@@ -131,7 +131,7 @@ body.collapsed #side{display:none}
 </style>
 <header id="top">
   <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/><path d="M20 5.5 23.6 20 20 34.5 16.4 20Z" fill="currentColor"/><path d="M5.5 20 20 16.4 34.5 20 20 23.6Z" fill="currentColor" opacity=".45"/><circle cx="20" cy="20" r="2" fill="var(--panel)"/></svg>
-  <h1>Wayfarer<small>v2.14</small></h1>
+  <h1>Wayfarer<small>v2.15</small></h1>
   <span id="storyName"></span>
   <button id="usageBtn" title="Tokens and cost for this story"><span id="uTok"></span><span id="uCost"></span></button>
   <button id="findBtn" aria-pressed="false" aria-label="Search the story" title="Search the story"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="lbl">Search</span></button>
@@ -204,6 +204,18 @@ mark.hit.cur{background:var(--gold);color:var(--onacc);box-shadow:0 0 0 2px var(
 #zero p{font:17px/1.6 var(--serif);color:var(--mute);margin:0 0 14px}
 #zero ol{padding-left:1.2em;margin:0 0 20px;font-size:15px}#zero li{margin-bottom:6px}
 #zero .row{display:flex;gap:10px;flex-wrap:wrap}
+#zero .gtip{font:15px/1.5 var(--sans);color:var(--mute)}
+#guide .ghead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:8px;margin:2vh 0 14px}
+#guide .ghead h2{font-size:clamp(22px,3.4vw,30px);line-height:1.1}
+#guide .ghead span{font-size:13px;color:var(--mute)}
+#guide .picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#guide .picks button{font:14px/1.3 var(--sans);text-align:left;padding:6px 10px;border-radius:999px;max-width:100%}
+.gbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0 6px}.gbar .hint{font-size:13px;color:var(--mute)}
+.gready{border:1px solid var(--gold);background:var(--goldbg);border-radius:12px;padding:12px 14px;margin:12px 0}
+.gdone{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,26px);margin:14px 0}
+.gdone h3{font-size:22px;margin-bottom:8px}.gdone dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:0 0 14px;font-size:15px}
+.gdone .row{display:flex;gap:10px;flex-wrap:wrap}.gdone dt{color:var(--mute)}.gdone dd{margin:0}
+@media (max-width:600px){.gdone dl{grid-template-columns:1fr}.gdone dt{margin-top:6px}}
 #composer{border-top:1px solid var(--line);background:var(--panel);padding:10px clamp(12px,3vw,24px) 12px}
 #composer .in{max-width:960px;margin:0 auto}
 #composer .main{display:flex;gap:8px;align-items:flex-end}
@@ -488,7 +500,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
 
 <script>
 {
-const VERSION='2.14';
+const VERSION='2.15';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
@@ -854,12 +866,13 @@ function zeroHTML(s){
   <ol><li>Open <b>Settings</b>, choose a provider and model, and add your API key.</li>
   <li>Describe yourself on the <b>You</b> tab: as much or as little as you like.</li>
   <li>Pick a genre, tone and premise on the <b>Setup</b> tab, or leave the premise blank and let the Narrator surprise you.</li></ol>
-  <div class="row"><button class="pri" id="beginBtn">Begin the story</button><button id="zSet">Settings</button><button id="zYou">Your character</button><button id="zSetup">Setup</button></div></div>`;
+  <p class="gtip">Rather talk it through? <b>Set it up with the Narrator</b> and answer a few questions instead of steps 2 and 3. It fills in the tabs for you.</p>
+  <div class="row"><button class="pri" id="beginBtn">Begin the story</button><button id="guideBtn">Set it up with the Narrator</button><button id="zSet">Settings</button><button id="zYou">Your character</button><button id="zSetup">Setup</button></div></div>`;
 }
 const errHTML=()=>`<div class="err">${esc(errBox)}<br><button id="errRetry">Try again</button> <button id="errSet">Settings</button></div>`;
 function renderLog(){
   const s=cur(),el=$('#logIn');
-  if(!s.started&&!s.msgs.length){el.innerHTML=zeroHTML(s)+(errBox?errHTML():'');return}
+  if(!s.started&&!s.msgs.length){el.innerHTML=(s.guide?guideHTML(s):zeroHTML(s))+(errBox?errHTML():'');return}
   const lp=lastPlayerIdx(s);
   el.innerHTML=s.msgs.map((m,i)=>(i===s.sumUpTo&&i>0?'<div class="div">Earlier events are condensed in the journal</div>':'')+msgHTML(m,i===lp)).join('')+(errBox?errHTML():'');
   for(const id of ['#editBox','#narBox']){const eb=$(id);if(eb)eb.style.height=Math.max(90,eb.scrollHeight+4)+'px'}
@@ -870,10 +883,10 @@ const nearBottom=()=>logBox.scrollHeight-logBox.scrollTop-logBox.clientHeight<14
 const toBottom=()=>{logBox.scrollTop=logBox.scrollHeight};
 
 /* ---------- play ---------- */
-let busy=false,ctrl=null;
+let busy=false,ctrl=null,guideMode=false;
 const BUSY_IDS=['#contBtn','#retryBtn','#undoBtn','#jSum','#scan-npcs','#scan-places','#scan-threads','#sugBtn','#pAgain'];
 function setBusy(b){busy=b;$('#sendBtn').hidden=b;$('#stopBtn').hidden=!b;BUSY_IDS.forEach(id=>{const e=$(id);if(e)e.disabled=b});if(!b)for(const k in ENT){const e=$('#scan-'+k);if(e)e.disabled=!on(cur(),k)}$$('.editbtn').forEach(x=>{if(b)x.disabled=true});updateBar()}
-function updateBar(){const s=cur();if(busy)return;$('#sugBtn').disabled=!s.started;const last=s.msgs[s.msgs.length-1];$('#retryBtn').disabled=!last||last.kind!=='dm';$('#undoBtn').disabled=!s.msgs.length;$('#contBtn').disabled=!s.started}
+function updateBar(){const s=cur();if(busy)return;$('#sugBtn').disabled=!s.started;const last=s.msgs[s.msgs.length-1];$('#retryBtn').disabled=!last||last.kind!=='dm';$('#undoBtn').disabled=!s.msgs.length;$('#contBtn').disabled=!s.started;const g=!s.started&&s.guide&&!s.msgs.length;if(g!==guideMode){guideMode=g;setOOC(false)}$('#oocBtn').disabled=g}
 function refreshSide(){renderYou();for(const k in ENT)renderEnt(k);renderJournal()}
 async function askNarrator(){
   if(busy)return;const s=cur();errBox=null;
@@ -895,12 +908,13 @@ async function askNarrator(){
 function send(){
   if(busy)return;editingId=null;narEditId=null;menuId=null;sugList=[];renderSugs();const s=cur(),t=$('#say').value.trim();
   if(!t)return;
+  if(!s.started&&s.guide&&!s.msgs.length){$('#say').value='';autosize();return guideSend(t)}
   if(!s.started){s.started=true;s.msgs.push({id:uid(),role:'user',kind:'start',text:'Begin the story. Set an evocative opening scene for my character, then stop and let me act. Do not speak or act for my character.'})}
   s.msgs.push({id:uid(),role:'user',kind:$('#oocBtn').getAttribute('aria-pressed')==='true'?'ooc':'player',text:t,t:Date.now()});
   $('#say').value='';autosize();setOOC(false);
   save();askNarrator();
 }
-function begin(){const s=cur();if(busy)return;s.started=true;s.msgs.push({id:uid(),role:'user',kind:'start',text:'Begin the story. Briefly establish who and where I am and set an evocative opening scene, then stop and let me act. Do not speak or act for my character.'});save();askNarrator()}
+function begin(){const s=cur();if(busy)return;delete s.guide;s.started=true;s.msgs.push({id:uid(),role:'user',kind:'start',text:'Begin the story. Briefly establish who and where I am and set an evocative opening scene, then stop and let me act. Do not speak or act for my character.'});save();askNarrator()}
 function retry(){const s=cur(),last=s.msgs[s.msgs.length-1];if(busy||!last||last.kind!=='dm')return;revertFx(s,last);s.msgs.pop();save();refreshSide();askNarrator()}
 function undo(){
   const s=cur();if(busy||!s.msgs.length)return;let restore='';
@@ -1134,10 +1148,15 @@ document.addEventListener('click',e=>{if(menuId&&!e.target.closest('.nact,.pact'
 $('#logIn').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.id==='beginBtn')return begin();
+  if(b.id==='guideBtn')return guideStart();
+  if(b.id==='gFinish')return guideFinish();
+  if(b.id==='gRestart')return guideRestart();
+  if(b.id==='gCancel')return guideCancel();
+  if(b.dataset.gpick){say.value=b.dataset.gpick;autosize();say.focus();return}
   if(b.id==='zSet'||b.id==='errSet')return openSettings();
   if(b.id==='zYou')return showTab('you',true);
   if(b.id==='zSetup')return showTab('setup',true);
-  if(b.id==='errRetry'){errBox=null;const s=cur();if(!s.msgs.length&&!s.started)return begin();renderLog();return askNarrator()}
+  if(b.id==='errRetry'){errBox=null;const s=cur();if(!s.msgs.length&&!s.started)return s.guide?guideAsk():begin();renderLog();return askNarrator()}
   if(b.dataset.edit)return startEdit();
   if(b.dataset.menu){menuId=menuId===b.dataset.menu?null:b.dataset.menu;renderLog();return}
   if(b.dataset.nedit){if(busy)return;menuId=null;narEditId=b.dataset.nedit;editingId=null;renderLog();const nb=$('#narBox');nb.focus();nb.scrollIntoView({block:'center'});return}
@@ -1170,7 +1189,7 @@ $('#contBtn').onclick=()=>askNarrator();
 $('#retryBtn').onclick=retry;
 $('#undoBtn').onclick=undo;
 const touch=matchMedia('(pointer:coarse)');
-function setOOC(on){$('#oocBtn').setAttribute('aria-pressed',String(on));say.placeholder=on?(touch.matches?'Ask the Narrator, out of character…':'Ask the Narrator something out of character…'):(touch.matches?'What do you do?':'What do you do?  (↑ edits your last message)')}
+function setOOC(on){$('#oocBtn').setAttribute('aria-pressed',String(on));say.placeholder=guideMode?'Answer the Narrator, or say “surprise me”…':on?(touch.matches?'Ask the Narrator, out of character…':'Ask the Narrator something out of character…'):(touch.matches?'What do you do?':'What do you do?  (↑ edits your last message)')}
 setOOC(false);
 $('#oocBtn').onclick=()=>{setOOC($('#oocBtn').getAttribute('aria-pressed')!=='true');say.focus()};
 
@@ -1506,6 +1525,7 @@ Rules:
 - The player character appears only if they are present in the moment. Don't make them the centre of the picture unless the moment is about them; showing them from behind or at the edge of the frame often works best.
 - Image generators don't know the story's names, so never use character or place names. Describe people by how they look (rough age, build, hair, clothing, expression) and places by what they look like.
 - Include time of day, lighting, weather, mood and a clear composition or camera angle, all consistent with the moment.
+- Never sexualize anyone who is or might be a minor.
 - No text, captions, signs with words, or speech bubbles in the image.
 - Before answering, check that every person, place and action in your prompt comes from the moment or what led up to it.
 - Hard limit: the whole prompt must be 150 words or fewer, everything included. Never go over.
@@ -1690,8 +1710,133 @@ Fill in this JSON object describing the story as it stands at the end. Use only 
 $('#trStop').onclick=()=>ctrl?.abort();
 $('#trDlg').addEventListener('cancel',e=>{if(busy)e.preventDefault()});
 
+/* ---------- story setup interview ---------- */
+const GUIDE_KICK='Help me set up a new story. Ask me your first question.';
+const DEF_GENRE='Fantasy';
+function guideKnown(s){
+  const c=s.char,out=[],def=s.genre===DEF_GENRE&&s.tone===TONES[0];
+  if(!def){out.push(`Genre and setting: ${s.genre}`);out.push(`Tone: ${s.tone}`)}
+  if(s.premise.trim())out.push(`Premise: ${s.premise.trim()}`);
+  if(s.prefs.trim())out.push(`The player's preferences: ${s.prefs.trim()}`);
+  for(const [k,l] of [['name','Name'],['appearance','Appearance'],['personality','Personality'],['background','Background'],['goals','Goals']])if((c[k]||'').trim())out.push(`Player character's ${l.toLowerCase()}: ${c[k].trim()}`);
+  if(c.inv.length)out.push(`They carry: ${c.inv.join(', ')}`);
+  if(c.money)out.push(`Money: ${c.money} ${c.currency}`);
+  return out;
+}
+function guideSystem(s){
+  const known=guideKnown(s);
+  return `You are the Narrator of an open-world interactive story with no rules and no dice. Before the story begins, you are helping the player set it up by interviewing them, like a friendly game master in a session zero.
+
+${known.length?`Already decided (don't ask about these again unless the player wants to change them):\n${known.map(x=>'- '+x).join('\n')}`:'Nothing is decided yet.'}
+
+Find out, roughly in this order, skipping anything already decided:
+1. The kind of world: genre and setting.
+2. The tone and feel.
+3. Who the player's character is: name, look, personality and background.
+4. What they want, and what they carry or own, money included.
+5. Where the story opens: the situation and the hook.
+6. Anything they want more of, less of, or kept off the page.
+
+How to ask:
+- One question per message, in under 80 words. Talk to the player directly and warmly, in plain words.
+- After the question, give 3 or 4 short, varied, concrete suggestions as a bulleted list (one line each, under 15 words), and say they can answer in their own words instead.
+- Build on what they've said: every suggestion should fit their earlier answers.
+- If they say "surprise me", "you choose" or similar, decide for them, say in one line what you chose, and move on.
+- Skip or combine questions when an answer already covers them. Ask at most 8 questions in all.
+- Don't start the story or narrate any scene yet.
+- When you have enough, or the player says they're done, sum up the story in 4 to 6 short bullet points, ask whether they'd like to change anything, and end that message with [[ready]] on its own line. If they then change something, confirm it, sum up again and end with [[ready]] again.`;
+}
+const READY=/\[\[\s*ready\s*\]\]/gi,READY1=/\[\[\s*ready\s*\]\]/i;
+const guideReady=s=>{const g=s.guide;if(!g)return false;for(let i=g.msgs.length-1;i>=0;i--)if(g.msgs[i].role==='assistant')return READY1.test(g.msgs[i].text);return false};
+function guidePicks(t){ // bullet suggestions from the latest question become tap-to-fill buttons
+  const ls=t.split('\n').map(l=>l.trim()).filter(l=>/^[-*•] /.test(l)).map(l=>l.replace(/^[-*•]\s+/,'').replace(/\*\*/g,'').trim()).filter(l=>l&&l.length<=140);
+  return ls.length>=2&&ls.length<=6?ls:[];
+}
+function guideHTML(s){
+  const g=s.guide,vis=g.msgs.filter(m=>!m.hidden),last=g.msgs[g.msgs.length-1];
+  const ready=guideReady(s),name=esc(s.char.name||'You');
+  let h=`<div id="guide"><div class="ghead"><h2>Setting up ${esc(s.name)}</h2><span>The Narrator asks, you answer. Nothing starts until you say so.</span></div>`;
+  h+=vis.map((m,i)=>{
+    if(m.role==='user')return `<div class="you"><b><span>${name}</span><span class="rt">${tsHTML(m)}</span></b>${esc(m.text)}</div>`;
+    const isLast=m===last,picks=isLast&&!busy&&!g.done&&!READY1.test(m.text)?guidePicks(m.text):[];
+    return `<div class="nar${isLast&&busy?' live':''}" data-gid="${esc(m.id)}">${md(esc(m.text.replace(READY,'').trim()))}${picks.length?`<div class="picks" aria-label="Tap a suggestion to use it">${picks.map(p=>`<button data-gpick="${esc(p)}">${esc(p)}</button>`).join('')}</div>`:''}</div>`;
+  }).join('');
+  if(g.done){
+    const c=s.char,row=(k,v)=>v?`<dt>${k}</dt><dd>${esc(v)}</dd>`:'';
+    h+=`<div class="gdone"><h3>Your story is ready</h3><dl>${row('Story',s.name)}${row('Genre',s.genre)}${row('Tone',s.tone)}${row('You',[c.name,c.personality].filter(Boolean).join(': '))}${row('Opening',s.premise)}${row('Carrying',[c.inv.join(', '),c.money?`${c.money} ${c.currency}`:''].filter(Boolean).join('; '))}</dl>
+      <p class="hint">Everything is filled in on the Setup and You tabs${s.npcs.length||s.places.length||s.threads.length?', with the people, places and threads you talked about':''}. Change anything there, or tell the Narrator below and finish again.</p>
+      <div class="row"><button class="pri" id="beginBtn">Begin the story</button><button id="zSetup">Setup</button><button id="zYou">Your character</button></div></div>`;
+  }else if(!busy&&vis.length){
+    h+=`${ready?`<div class="gready">The Narrator has enough to start. Tap <b>Finish</b> to fill in your story, or keep talking to change something.</div>`:''}
+    <div class="gbar"><button class="${ready?'pri':''}" id="gFinish">${ready?'Finish':'Finish now'}</button><button id="gRestart">Start over</button><button id="gCancel">Stop and fill it in myself</button>${ready?'':'<span class="hint">Finish now uses what you\'ve said so far.</span>'}</div>`;
+  }
+  return h+'</div>';
+}
+async function guideAsk(){
+  const s=cur(),g=s.guide;if(busy||!g)return;errBox=null;
+  const messages=g.msgs.map(m=>({role:m.role,content:m.text}));
+  const msg={id:uid(),role:'assistant',text:''};g.msgs.push(msg);setBusy(true);renderLog();toBottom();
+  let raf=0;ctrl=new AbortController();
+  try{
+    await callLLM({system:guideSystem(s),messages,signal:ctrl.signal,maxTokens:500,track:{story:s,kind:'guide'},
+      onText:t=>{msg.text=t;if(!raf)raf=requestAnimationFrame(()=>{raf=0;const el=$(`[data-gid="${msg.id}"]`),b=nearBottom();if(el)el.innerHTML=md(esc(t.replace(READY,'').trim()));if(b)toBottom()})}});
+  }catch(e){if(e.name!=='AbortError')errBox=e.message}
+  cancelAnimationFrame(raf);
+  if(!msg.text.trim())g.msgs.splice(g.msgs.indexOf(msg),1);else msg.t=Date.now();
+  if(!g.msgs.some(m=>!m.hidden)&&!errBox){delete s.guide} // stopped before the first question: back to the start screen
+  setBusy(false);save();renderLog();toBottom();if(s.guide&&!errBox)say.focus();
+}
+function guideStart(){const s=cur();if(busy)return;s.guide={msgs:[{id:uid(),role:'user',text:GUIDE_KICK,hidden:true}],done:false};save();updateBar();guideAsk()}
+function guideSend(t){
+  const s=cur(),g=s.guide;if(busy)return;g.done=false;errBox=null;
+  // a reply after an error replaces nothing: the last message is still the player's, so merge
+  const last=g.msgs[g.msgs.length-1];
+  if(last&&last.role==='user'&&!last.hidden)last.text+='\n\n'+t;else g.msgs.push({id:uid(),role:'user',text:t,t:Date.now()});
+  save();guideAsk();
+}
+function guideRestart(){const s=cur();if(busy)return;const old=s.guide;s.guide={msgs:[{id:uid(),role:'user',text:GUIDE_KICK,hidden:true}],done:false};save();
+  toast('Started over.',6000,{label:'Undo',fn:()=>{if(busy)return;s.guide=old;save();renderLog();updateBar()}});guideAsk()}
+function guideCancel(){const s=cur();if(busy)return;const old=s.guide;delete s.guide;errBox=null;save();renderLog();updateBar();showTab('setup',true);
+  toast('Interview closed. Anything already filled in stays.',6000,{label:'Undo',fn:()=>{if(s.started)return;s.guide=old;save();renderLog();updateBar()}})}
+async function guideFinish(){
+  const s=cur(),g=s.guide;if(busy||!g)return;
+  const convo=g.msgs.filter(m=>!m.hidden).map(m=>(m.role==='assistant'?'Narrator: ':'Player: ')+m.text.replace(READY,'').trim()).join('\n\n');
+  const known=guideKnown(s);
+  setBusy(true);renderLog();toast('Filling in your story…',60000);ctrl=new AbortController();
+  try{
+    const out=await callLLM({system:'You turn a story-setup conversation into a precise record. You invent nothing the conversation does not support.',
+      messages:[{role:'user',content:`A player and the Narrator have been setting up an interactive story together.
+
+${known.length?`Decided before the conversation:\n${known.map(x=>'- '+x).join('\n')}\n\n`:''}The conversation:
+${convo}
+
+Fill in this JSON object with the story as agreed. Count suggestions the player picked and choices the Narrator made for them as agreed. Where the player later changed their mind, use the latest choice. Use "" or [] for anything never settled. Don't list the player's character under "characters". Reply with the JSON only.
+{"title":"a short evocative story title","genre":"genre and setting in a few words","tone":"a few words",
+"premise":"2 to 4 sentences: the world and the situation the story opens in, including the hook. The Narrator starts the story from this",
+"prefs":"the player's wishes about content, pacing and style, in one or two sentences, or \\"\\"",
+"player":{"name":"","appearance":"","personality":"","background":"","goals":"what they want","inventory":["item"],"money":0,"currency":"coins"},
+"characters":[{"name":"","description":"one sentence: who they are","feelings":"a short phrase: how they feel about the player character, or \\"\\""}],
+"places":[{"name":"","description":"one sentence"}],
+"threads":[{"name":"","description":"one sentence: what is at stake"}]}`}],
+      signal:ctrl.signal,maxTokens:2500,temp:0.2,track:{story:s,kind:'guide'}});
+    const j=parseJSON(out);if(!j)throw new Error("The Narrator's answer couldn't be read.");
+    const str=v=>typeof v==='string'?v.trim():'',set=(o,k,v)=>{if(str(v))o[k]=str(v)};
+    if(/^(new|first) story$/i.test(s.name)||!s.name.trim())set(s,'name',j.title);
+    set(s,'genre',j.genre);set(s,'tone',j.tone);set(s,'premise',j.premise);set(s,'prefs',j.prefs);
+    const p=j.player||{},ch=s.char;for(const k of ['name','appearance','personality','background','goals'])set(ch,k,p[k]);
+    const inv=Array.isArray(p.inventory)?p.inventory.map(str).filter(Boolean):[];if(inv.length)ch.inv=inv;
+    if(isFinite(+p.money)&&+p.money>0)ch.money=+p.money;set(ch,'currency',p.currency);
+    const arr=v=>Array.isArray(v)?v:[];
+    if(on(s,'npcs'))for(const c of arr(j.characters))if(str(c?.name)&&str(c.name).toLowerCase()!==(ch.name||'').toLowerCase())upsertEnt(s,'npcs',str(c.name),{desc:str(c.description),rel:str(c.feelings)});
+    if(on(s,'places'))for(const c of arr(j.places))if(str(c?.name))upsertEnt(s,'places',str(c.name),{desc:str(c.description)});
+    if(on(s,'threads'))for(const c of arr(j.threads))if(str(c?.name))upsertEnt(s,'threads',str(c.name),{desc:str(c.description)});
+    g.done=true;$('#toast').hidden=true;
+  }catch(e){$('#toast').hidden=true;if(e.name!=='AbortError')toast(`Couldn't fill in the story: ${e.message} Tap Finish to try again.`,9000)}
+  setBusy(false);save();renderAll();toBottom();
+}
+
 /* ---------- usage display ---------- */
-const KIND={story:'Story replies',journal:'Journal updates',scan:'Character, place and thread scans',suggest:'Suggestions',image:'Image prompts',import:'Transcript import'};
+const KIND={story:'Story replies',journal:'Journal updates',scan:'Character, place and thread scans',suggest:'Suggestions',image:'Image prompts',import:'Transcript import',guide:'Story setup with the Narrator'};
 function renderUsagePill(){
   const s=cur(),t=totals(s.usage);
   $('#uTok').textContent=fmtTok(t.i+t.o)+' tokens';

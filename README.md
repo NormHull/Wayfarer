@@ -1,10 +1,21 @@
-# Wayfarer v2.14
+# Wayfarer v2.15
 
 Open-world interactive storytelling with an AI Narrator. Everything runs in your
 browser: stories are saved on each device, and messages go straight from your
 browser to the AI provider you choose. There is no server and no database.
 
-## What's new in v2.14
+## What's new in v2.15
+
+- **Set it up with the Narrator:** on a new story's start screen, the Narrator
+  interviews you one question at a time (world, tone, who you are, what you
+  carry, where it opens, anything to keep off the page), with suggestions you
+  can tap. Say "surprise me" to let it choose. **Finish** fills in Setup, You,
+  Characters, Places and Threads, then you begin. Optional: the tabs still work
+  as before.
+- **Picture this scene** has fewer limits: only two rules remain (no real
+  people, and never sexualize anyone who might be a minor).
+
+## New in v2.14
 
 - **Import a transcript:** in Stories, bring in a role-play played elsewhere by
   pasting it or choosing a text file. Wayfarer finds who said what (you choose
