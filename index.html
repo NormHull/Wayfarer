@@ -131,7 +131,7 @@ body.collapsed #side{display:none}
 </style>
 <header id="top">
   <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/><path d="M20 5.5 23.6 20 20 34.5 16.4 20Z" fill="currentColor"/><path d="M5.5 20 20 16.4 34.5 20 20 23.6Z" fill="currentColor" opacity=".45"/><circle cx="20" cy="20" r="2" fill="var(--panel)"/></svg>
-  <h1>Wayfarer<small>v2.15</small></h1>
+  <h1>Wayfarer<small>v2.16</small></h1>
   <span id="storyName"></span>
   <button id="usageBtn" title="Tokens and cost for this story"><span id="uTok"></span><span id="uCost"></span></button>
   <button id="findBtn" aria-pressed="false" aria-label="Search the story" title="Search the story"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="lbl">Search</span></button>
@@ -449,7 +449,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
   <p class="note">A prompt you can paste into an image generator, showing the moment at the end of this reply:</p>
   <blockquote id="pScene"></blockquote>
   <div class="two">
-    <div><label for="pFmt">For</label><select id="pFmt"><option value="plain">ChatGPT, Gemini, Copilot and similar</option><option value="mj">Midjourney</option><option value="sd">Stable Diffusion or Flux (tags)</option></select></div>
+    <div><label for="pFmt">For</label><select id="pFmt"><option value="plain">ChatGPT, Gemini, Copilot and similar</option><option value="mj">Midjourney</option><option value="sd">Stable Diffusion or Flux (tags)</option><option value="moss">MOSS-Image</option></select></div>
     <div><label for="pShape">Shape</label><select id="pShape"><option value="land">Landscape</option><option value="port">Portrait</option><option value="sq">Square</option></select></div>
   </div>
   <label for="pStyle">Art style for this story <span class="hint">(blank: one that suits the genre)</span></label>
@@ -500,7 +500,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
 
 <script>
 {
-const VERSION='2.15';
+const VERSION='2.16';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
@@ -1465,10 +1465,13 @@ $('#bkPrint').onclick=()=>{const s=db.stories[bookId];const html=bookHTML(s,{min
   $('#bkStat').textContent=w?'Opened in a new tab. Choose "Save as PDF" in the print window to keep a PDF.':'Your browser blocked the new tab, so use "Save the book" instead.'};
 
 /* ---------- picture this scene ---------- */
-const SHAPES={land:{ar:'16:9',words:'wide landscape composition, 16:9'},port:{ar:'2:3',words:'tall portrait composition, 2:3'},sq:{ar:'1:1',words:'square composition, 1:1'}};
+const SHAPES={land:{ar:'16:9',words:'wide landscape composition, 16:9',px:'1664 × 928'},port:{ar:'2:3',words:'tall portrait composition, 2:3',px:'1024 × 1536'},sq:{ar:'1:1',words:'square composition, 1:1',px:'1248 × 1248'}};
 const FORMATS={
   plain:a=>`Write one paragraph of 60 to 110 words in plain natural language, as a single detailed description an image model can follow. Start with the art style and the main subject. End with: "${a.words}."`,
   mj:a=>`Write one line of vivid comma-separated descriptive phrases (about 40 to 70 words): subject, appearance, action, setting, lighting, mood, style. End the line with exactly " --ar ${a.ar}" and add no other parameters.`,
+  moss:a=>`Write a caption for MOSS-Image in two parts.
+Part 1: cohesive natural-language prose in English, one or two short paragraphs, 80 to 120 words, written as a description of a finished picture. Cover, in this order: the main subject and what they are doing at this instant; their visible appearance; the setting around them, with positions in plain words (in the foreground, to the left, behind her); the camera framing and angle; the medium and art style; the lighting; materials and textures; the colour palette; the mood. Spend words only where they make this picture more specific. Don't use quality tags such as "masterpiece" or "best quality", weighting syntax such as (word:1.3), or comma-separated tag lists. End part 1 with the sentence: "${a.words[0].toUpperCase()+a.words.slice(1)}."
+Part 2: after a blank line, one line starting "Negative prompt: worst quality, bad anatomy, watermark, jpeg artifact", then up to four comma-separated things that would spoil this particular picture.`,
   sd:a=>`Write exactly two lines. Line 1 starts with "Prompt: " followed by comma-separated tags in order of importance: subject and appearance, action, setting, lighting, mood, art style, then quality tags such as "highly detailed, sharp focus", ending with "${a.words}". Line 2 starts with "Negative prompt: " followed by comma-separated things to avoid, such as blurry, low quality, extra fingers, deformed hands, text, watermark, signature. Keep both lines together to 120 words or fewer.`
 };
 let picId=null,picRun=false,picAgain=false;
@@ -1486,6 +1489,13 @@ function capPic(t,fmt,shape){
   if(fmt==='mj'){
     const m=t.match(/\s*(--ar\s*\S+.*)$/),tail=m?m[1].trim():`--ar ${shape.ar}`,body=m?t.slice(0,m.index):t;
     return cutWords(body,PIC_MAX-wc(tail),[',',';','.']).replace(/[,.;]$/,'')+' '+tail;
+  }
+  if(fmt==='moss'){
+    const lines=t.split('\n'),neg=lines.find(l=>/^negative prompt:/i.test(l.trim()))||'',body=lines.filter(l=>l!==neg).join('\n').trim();
+    const negC=cutWords(neg,30,[',']),end=shape.words[0].toUpperCase()+shape.words.slice(1)+'.';
+    const core=body.toLowerCase().includes(shape.ar)?body.replace(new RegExp('[^.!?]*'+shape.ar.replace(':','\\:')+'[^.!?]*[.!?]?\\s*$'),'').trim():body;
+    let c=cutWords(core.replace(/\n{2,}/g,'\n\n'),PIC_MAX-wc(negC)-wc(end),['.','!','?']);if(!/[.!?]$/.test(c))c+='.';
+    return c+' '+end+(negC?'\n\n'+negC:'');
   }
   if(fmt==='sd'){
     const lines=t.split(/\n+/),neg=lines.find(l=>/^negative prompt:/i.test(l))||'',pos=lines.filter(l=>l!==neg).join(' ');
@@ -1525,6 +1535,7 @@ Rules:
 - The player character appears only if they are present in the moment. Don't make them the centre of the picture unless the moment is about them; showing them from behind or at the edge of the frame often works best.
 - Image generators don't know the story's names, so never use character or place names. Describe people by how they look (rough age, build, hair, clothing, expression) and places by what they look like.
 - Include time of day, lighting, weather, mood and a clear composition or camera angle, all consistent with the moment.
+- Never name or depict real people. If the story includes one, describe them as an original person.
 - Never sexualize anyone who is or might be a minor.
 - No text, captions, signs with words, or speech bubbles in the image.
 - Before answering, check that every person, place and action in your prompt comes from the moment or what led up to it.
@@ -1546,6 +1557,7 @@ ${fmt(shape)}`;
     const raw=out.trim().replace(/^["“]|["”]$/g,''),capped=capPic(raw,$('#pFmt').value,shape);
     $('#pOut').value=capped;picCount();
     $('#pStat').textContent=capped!==raw?`Trimmed to fit the ${PIC_MAX}-word limit. Edit it if you like, then copy it.`:'Edit it if you like, then copy it into your image generator.';
+    if($('#pFmt').value==='moss'){const neg=/\n\s*negative prompt:/i.test(capped);$('#pStat').textContent+=` In MOSS-Image, set the size to ${shape.px}${neg?' and paste the "Negative prompt" line, without its label, into the negative prompt box':''}.`}
   }catch(e){$('#pStat').textContent=e.name==='AbortError'?'':`Couldn't write a prompt: ${e.message}`}
   picRun=false;setBusy(false);updateBar();
   if(picAgain){picAgain=false;if($('#picDlg').open)writePic()}

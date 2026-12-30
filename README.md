@@ -1,10 +1,17 @@
-# Wayfarer v2.15
+# Wayfarer v2.16
 
 Open-world interactive storytelling with an AI Narrator. Everything runs in your
 browser: stories are saved on each device, and messages go straight from your
 browser to the AI provider you choose. There is no server and no database.
 
-## What's new in v2.15
+## What's new in v2.16
+
+- **MOSS-Image in Picture this scene:** choose it under "For". You get a
+  caption in plain descriptive prose (no tags or weights), the shape sentence,
+  and a negative prompt line, with the image size to set in MOSS-Image
+  (1664 × 928, 1024 × 1536 or 1248 × 1248).
+
+## New in v2.15
 
 - **Set it up with the Narrator:** on a new story's start screen, the Narrator
   interviews you one question at a time (world, tone, who you are, what you
